@@ -374,5 +374,12 @@ lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値�
 - **`LocalLlmBench.jsx`**: lead のみどころを刷新（Qwen4-35B-A3B の decode 744.965 / prefill 14,852.5 T/s 全件首位、basalt 0.7.0 の 2〜3 位、Strata 178.41 が 4 位、hipfire 0.4.8 等 — すべて JSON 実測値）。測定条件欄の「README の」除去。冒頭コメントの「README から生成」→ `LLMBENCHMARK.json`
 - **`data.note` テンプレート**: LLMBENCHMARK.json 由来の文言へ更新（decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準。WSL 機の Strata 系別条件・Clef-Flash 非生成の文は維持）
 - 検証: `json-sanity` / `port-scan`（port 残存 0・note 末尾整頓・decode 降順 OK）+ puppeteer dev サーバー 1440px **ALL PASS**（全 14 行を表セルで JSON 突合 / `nav-sub` と「更新日 2026-12-07」/ ポップアップの `量子化`・`TTFT` 行あり・`API ポート`・raw なし・title / engine / 量子化の値一致 / CTX 降順で先頭 `1M` / 固有名詞・ランチャー名スキャン 0 件 / js errors 0）+ `npm run build` 成功 + `dist` grep **全 0 件**（`Atom2LLM` 2→0・`strataQ3` / `swift40` 等）
-- **未解決・要確認**: ① wsl の Qwen3-VL 行備考に「text は他環境と同一式（~3.5k tok 入力 / 256 tok 出力）」— WSL 機全体が「decode 500 / prefill 約 10,800」と別条件なら測定条件欄・`data.note` の修正要（ユーザー確認待ち）。② 搭載RAM 86（WSL 割当）vs リポジトリ `RAM(GB)` 96（ホスト搭載）。③ `備考` に `bench/2026-12-07*/` 等のリポジトリ相対パスが残る（ローカルパスではないため仕様どおり保持）。④ 公開（publish ブランチへのデプロイ）は未実施
+- **未解決・要確認**: ① wsl の Qwen3-VL 行備考に「text は他環境と同一式（~3.5k tok 入力 / 256 tok 出力）」— WSL 機全体が「decode 500 / prefill 約 10,800」と別条件なら測定条件欄・`data.note` の修正要（ユーザー確認待ち）。② 搭載RAM 86（WSL 割当）vs リポジトリ `RAM(GB)` 96（ホスト搭載）。③ `備考` に `bench/2026-12-07*/` 等のリポジトリ相対パスが残る（ローカルパスではないため仕様どおり保持）。④ 公開は 2026-12-07 に実施済み（次項「ドキュメント整備と公開」参照）
+
+### 2026-12-07 ドキュメント整備と公開（JSON 統一移行）
+
+- **ドキュメント整備**: README.md の記事1説明を移行後の状態へ更新（14 環境 / 6 列 / `LLMBENCHMARK.json` 由来 / 検証機呼称 / decode・prefill 小数2桁固定表示）。ARTICLES.md の機種呼称変更手順（`patch-bench` ベース）を「`MACHINES[].machineShort` / `label` の差し替え + `npm run bench:fetch` のみ」へ廃止更新
+- **公開（実施済み 2026-12-07）**: `main` へ `b97122e` を push（`23887bb..b97122e`・10 ファイル / +877 −3,221）。`npm run deploy` は vite 8.3.5 で再ビルド（JS 906.44 kB・gzip 247.31 kB / llm-bench チャンク 23.63 kB — 14 行化で旧 87 kB から縮小 / CSS 26.13 kB）後に `publish` へ `00b1ab8` を push（`9896cb1..00b1ab8`: `index-DJCmqzru.css` → `index-BdiVh5nm.css`、`index-zBj5S5UZ.js` → `index-DrK2xXm6.js`、`llm-bench-Cdi5gH62.js` → `llm-bench-DxTs3gXT.js`）
+  - 本番 `index.html` の新ハッシュ参照を実測で確認（配信反映 約8秒・200）。main JS に `2026-12-07` / `DGX Spark` /「検証機」を含む。`llm-bench-DxTs3gXT.js` に `jesdga/Qwen4-35B-A3B-Basalt` / `744.965` / `14852.5` / 検証機 3 表記を含む。固有名詞 grep（`192.168` / `gitadmin` / `whitebear` / `AI TOP ATOM` / `DGXSparkLLMEnv` / `Atom2LLM` / `WSL-llm` / `cliclie` / `GIGABYTE` / ランチャー名 / `swift40` 等）は **main JS・llm-bench チャンクとも 0 件**
+  - puppeteer を本番へ向けて再実行（`BASE_URL=https://www.cresome.tech`。検証スクリプトは BASE_URL パラメータ化済み）→ 表 14 行・全 14 行クリック突合 → **ALL PASS**（fails 0・js errors 0）
 
