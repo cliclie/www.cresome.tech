@@ -31,73 +31,222 @@
 npm run bench:fetch
 ```
 
-自社内の環境設定リポジトリ 3 台の README を解析し、`src/data/articles/llm-bench.json` を生成します。
+`src/data/articles/llm-bench.json` を生成します。
 
-| 機種 | ソース | 参照する表 |
+### データソースは 3 台統一の `LLMBENCHMARK.json`（2026-12-07 移行済み）
+
+各環境設定リポジトリの **`LLMBENCHMARK.json`（main ブランチ）** を正本にします。README の表・本文を Markdown 解析する方式は **2026-12-07 に削除済み**です。
+
+| 機種キー | 出典（**社内のみ。記事には書かない**） | 件数（2026-12-07 実測） |
 |---|---|---|
-| AI TOP ATOM（GB10・統合メモリ128GB） | `http://192.168.0.101:3000/gitadmin/DGXSparkLLMEnv` | 「稼働 LLM モデル諸元・性能一覧 → 1. サマリー」 |
-| whitebearatom2（R9700・VRAM32GB / RAM32GB） | `http://192.168.0.101:3000/gitadmin/Atom2LLM` | 「生成モデル」（decode / prefill / VRAM は「実行状況」列から抽出） |
-| Whitebear2026（RTX 5090・WSL2 / RAM86GB割当） | `http://192.168.0.101:3000/gitadmin/WSL-llm` | 性能一覧表は**持たない**。起動索引表＋本文の実測記載（`buildWslRows`） |
+| `atom1` | `http://192.168.0.101:3000/gitadmin/DGXSparkLLMEnv/raw/branch/main/LLMBENCHMARK.json` | 4 |
+| `atom2` | `http://192.168.0.101:3000/gitadmin/Atom2LLM/raw/branch/main/LLMBENCHMARK.json` | 3 |
+| `wb2026` | `http://192.168.0.101:3000/gitadmin/WSL-llm/raw/branch/main/LLMBENCHMARK.json` | 7 |
 
-- 3 台とも Gitea の匿名 HTTP（`/raw/main/README.md`）。旧 GitHub `cliclie/Whitebear2026-WSL2` は 2026-11-07 で停止（archived）で、2026-11-08 以降は Gitea の `WSL-llm` が正本。
-- オプション: `--out <path>`（既定は `src/data/articles/llm-bench.json`）
-- **ビルド時スナップショット方式**: 公開サイトから社内 IP を実行時に叩きません。生成 JSON をコミットし、バンドルに焼き込みます。
-- 失敗時: 表が見つからない・0 行なら非ゼロ終了し、既存 JSON を保持します（README 側の表構成変更の検知）。
-- **Whitebear2026 は表からでなく本文から抽出します**（`buildWslRows`）。起動索引表の launcher に対し、
-  ①索引表「対象」列の実測値 ②「`strataq3` **178.41** / … T/s」③直後の「prefill も …（A / B / C）」（②の出現順で対応）
-  ④「単体ベンチ: prefill X / decode Y tok/s」（同じ節の launcher に紐づけ）⑤「| モード | 重み | DL |」表
-  を読みます。**本文に実測記載の無い環境（mimo / swift40 / tabby / bonsai / llmjp など）は行を作りません**（2026-11-25 の運用決定）。
-- `main()` は直接実行時のみ走り、パース関数は export しているので単体で検証できます。
-- 記事の遅延読み込み: JSON は `src/data/articles/useBench.js` の動的 `import()` で取得します（別チャンク ≈87 kB / gzip 17.3 kB。静的 import だと three.js 由来のメインバンドルに載る）。
+- 3 台とも `環境`（1 行）+ `LLM別ベンチマーク結果`（配列）の構成で、**13 キーに欠落・追加は 0 件**（2026-11-25 の監査・2026-12-07 の移行実測で計 14 件を確認）。
+- **リポジトリ側は 2026-11-25 → 2026-12-07 の間にスリム化された**（atom1 35→4 / atom2 9→3 / wb2026 14→7）。移行時に Qwen4-35B-A3B（計測 12-05 / 12-07）と basalt 0.7.0 系（計測 12-06 / 12-07）が加わっている。
+- 旧 GitHub `cliclie/Whitebear2026-WSL2` は 2026-11-07 で停止（archived）で、2026-11-08 以降は Gitea の `WSL-llm` が正本。
+- **README 解析ロジックは 2026-12-07 に削除**（`buildSummaryRows` / `buildAtom2Rows` / `buildWslRows` / `extractTable` / `extractMeasuredDates` / `headerDate` / `parseRate` / `parseSize` / `sumWeighted` / `MODEL_IDS` 等）。`parseEngine` は残して継続使用（推論エンジンの engine / engineVersion 分割）。
+- **ビルド時スナップショット方式**は不変: 公開サイトから社内 IP を実行時に叩かず、生成 JSON をコミットしてバンドルに焼き込みます。
 
-### 出典 URL を載せるかどうか
+#### `環境`（機種ごと 1 行。値は 2026-12-07 実測）
 
-`fetch-llm-bench.mjs` 冒頭の **`PUBLISH_SOURCE_URL`**（既定 `false`）で制御します。`false` のあいだは生成 JSON・画面のいずれにも社内アドレス（`192.168.0.101`）やリポジトリ URL を含めません。記事に出典リンクを出す場合は `true` にして `npm run bench:fetch` を再実行すると、一覧下の出典欄と詳細ポップアップに自動で反映されます。
+| キー | atom1 | atom2 | wb2026 | 生成 JSON への反映 |
+|---|---|---|---|---|
+| `OS` | Ubuntu 24.04.5 LTS（aarch64 / ARM） | Ubuntu 26.04 | Ubuntu 26.04（WSL2） | `machines[].os` / 行の `os` |
+| `CPU` | ARM Cortex-X925 10コア + Cortex-A725 10コア（計20コア・最大3.9GHz） | Intel Core i9-12900KF | Intel Core Ultra 7 270K Plus | `machines[].cpu` / 行の `cpu` |
+| `GPU` | NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07） | AMD Radeon AI PRO R9700 32GB（gfx1201 / RDNA4） | NVIDIA GeForce RTX 5090 32GB | `machines[].gpu` / 行の `gpu` |
+| `RAM(GB)` | **121** | **32** | **96** | 素直には反映しない。`ram` は www 側表記（下記） |
+| `VRAM(GB)` | （キー無し＝統合メモリ） | 32 | 32 | `memoryKind`（`VRAM` / `統合メモリ`）の判定に使う |
+| `メモリ使用量の注記` | あり | あり | **キー無し** | `machines[].memoryNote`（無い場合は www 側 `MACHINES[].memoryNote` にフォールバック） |
+
+- `RAM(GB)` は 3 台で定義が違います（atom1 は総量 121.6GB 基準の実測値、wb2026 は**ホスト搭載の 96GB**）。一覧の「搭載RAM」列は 2026-12-07 に削除済みのため、ポップアップの「搭載RAM」行と `machines[].ram` は **www 側表記**（`MACHINES[].ram`: `128GB（CPU/GPU 共有）` / `32GB` / `86GB（WSL 割当）`）を使います。86（WSL 割当）と 96（ホスト搭載）の食い違いは未解決のまま
+- `メモリ使用量の注記` は有る機種（atom1 / atom2）はそのまま反映します（atom1 の注記には「稼働時のホスト実測使用量（総 121.6GB − MemAvailable）」という定義と測定条件の文が含まれる）。無い機種（wb2026）は www 側の文にフォールバック — 移行後に `maya` 行が消えて古かった旧文は「実測 VRAM（32GB 中）」へ簡略化済み
+- **`環境` には機種名がありません。** 公開向けの呼称は記事側で持つ（下記「公開してはいけない内部固有情報」参照）。
+
+#### `LLM別ベンチマーク結果`（13 キー・全機種共通）
+
+| JSON キー | `llm-bench.json` 側 | 変換・注意点 |
+|---|---|---|
+| `モデル名` | `model` | そのまま。14 件すべて値あり（2026-12-07） |
+| `HuggingFace` | `modelId` | `https://huggingface.co/` を接頭除去して `提供者/モデル名` にする（表示は `BenchTable.jsx` が再接続）。null はモデル名列でモデル名へフォールバック（現状 null は 1 件のみ: wb2026 の Strata 行） |
+| `重み名` | `weights` | そのまま |
+| `量子化` | `quantum` | **実装済み**: 詳細ポップアップの行として追加（2026-12-07。一覧列は増やさない） |
+| `重みサイズ(GB)` | `weightSize` | そのまま。null は 1 件（atom1 の Hibana 行。理由を備考に記載） |
+| `推論エンジン` | `engine` / `engineVersion` | `parseEngine()` で分割。`ENGINE_NAMES` に `basalt` / `hipfire` / `Hibana` を追加済み（2026-12-07）。`engineText` フィールドは削除（ポップアップの「推論エンジン」行は `engine` を使用） |
+| `投機実行` | `speculative` | **実値が入る**（詳細ポップアップの「投機デコード」）。null は「—」表示 |
+| `prefill(tok/s)` | `prefill` | 数値を直接。`prefillText` は `"<値> T/s"`（null → 「—」） |
+| `decode(tok/s)` | `decode` | 数値を直接。`decodeText` も同じ。この降順で `rank` を採番（null は末尾） |
+| `TTFT(s)` | `ttft` | **実装済み**: 詳細ポップアップの行として追加（2026-12-07。一覧列は増やさない）。14 件中 11 件に値（null 3 件: Ubuntu の hipfire / clef / VL）。`ttftText` は `"<値> 秒"` |
+| `メモリ使用量(GB)` | `memory` | そのまま。定義は `環境` の注記に依存（atom1 は「総量 − MemAvailable」＝使用量。**README 時代の「アイドル時 MemAvailable（空き）」から反転している**）。2026-12-07 以降、凡例はリポジトリの注記文をそのまま使う |
+| `計測日` | `measuredAt` | `yyyy/mm/dd` → `yyyy-mm-dd` に正規化（一覧の表示・ソートは ISO）。null → `''`（空欄） |
+| `備考` | `note` | **実装済み**: `ctx <数値>` を `context` に抽出、`port <番号>` は生成時に除去（「A / port N / B」「・port N」「. port N」の 3 パターン）。`**` 等の Markdown 装飾の残骸は `stripMd` で除去 |
+
+#### 生成手順と失敗時の挙動
+
+- `node scripts/fetch-llm-bench.mjs`（`npm run bench:fetch`）。オプション `--out <path>`（既定は `src/data/articles/llm-bench.json`）
+- 3 台とも Gitea の匿名 HTTP（`/raw/branch/main/LLMBENCHMARK.json`）
+- 失敗時（**既存 JSON を保持して非ゼロ終了**）: JSON がパースできない／`環境`・`LLM別ベンチマーク結果` が無い／`環境` に OS・CPU・GPU・RAM(GB) が無い／13 キーに欠落がある／配列が 0 件
+- 生成直後の台数チェック: **atom1 4 / atom2 3 / wb2026 7 = 14 件**（2026-12-07 の期待値。2026-11-25 時点の 35/9/14=58 件からリポジトリ側がスリム化された。リポジトリ側で増減したら期待値も更新する）
+- `main()` は直接実行時のみ走り、パース関数は export しているので単体で検証できます
+- 記事の遅延読み込み: JSON は `src/data/articles/useBench.js` の動的 `import()` で取得します（別チャンク ≈87 kB / gzip 17.3 kB。静的 import だと three.js 由来のメインバンドルに載る）。**2026-12-07 に読み込み競合を修正**: 旧実装は effect ごとの `listeners` 集合 + import 解決時の `finally` 削除使っていたため、StrictMode の効果二重実行と複数コンポーネント（記事本文と一覧）の購読が絡んで `setData` が取りこぼされ、dev 環境で「ベンチマークデータを読み込んでいます…」のまま固まる事象が間欠的に発生していた。モジュールレベルの単一 pending promise + 購読ごとの alive フラグに置き換えた（本番ビルドは StrictMode の二重実行が無いため従来も顕在化しない）
+
+#### 手動運用（`note` / `measuredAt`）
+
+- **JSON 統一により `備考` と `計測日` は各リポジトリ側の `LLMBENCHMARK.json` にあります。** 旧 README 解析で必要だった www 側の手動補正（`patch-bench.mjs` / `patch-bench-20261125.mjs` の FIX、全環境注記の 2026-09-24 塗り、`qwen38flashnextgguf` の decode 47.33 誤読など）は**すべて不要になります**。
+- 計測日の直しが要る場合は、www 側の JSON をいじらず**リポジトリ側の `計測日` を直す**（正本を一箇所にする）。
+- www 側に残す手動運用は「公開向けの言い換え」（wb2026 フォールバックの `machines[].memoryNote`、`note`（記事下部の注記文）、`ram` の表記）だけです。旧来の「既存 JSON の行 `note` / `measuredAt` を常に維持する」ロジックは 2026-12-07 の README 解析廃止に合わせて削除しました（正本はリポジトリ一箇所）。
+- 記事下部の注記文（`data.note`）は自動生成しないので、測定条件が変わったときに手で更新します。「WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力・median、prefill は 3.5K prompt）」という**JSON に無い条件**の文は移行後も残す必要があります（2026-12-07 に「README の」の表現だけを除去）。`data.note` テンプレートは同日に LLMBENCHMARK.json 由来の文言へ更新済み。
+- **`data.note` に実在していた機種名（`Whitebear2026`）は 2026-12-07 に公開向け呼称「WSL 機」へ置換済み**（`fetch-llm-bench.mjs` の `data.note` テンプレートも同じ置換済み）。今後の書き換え時も公開向け呼称（`DGX Spark` / `Ubuntu 機` / `WSL 機`）へ寄せること。
+
+### 出典 URL と「検証機」行
+
+`fetch-llm-bench.mjs` 冒頭の **`PUBLISH_SOURCE_URL`**（既定 `false`）で制御します。`false` のあいだは生成 JSON・画面のいずれにも社内アドレス（`192.168.0.101`）やリポジトリ URL を含めません。
+
+**記事の「出典」行は 2026-12-07 に廃止し、「検証機」行（`machines[].label` の 3 表記。下記「機種の呼称」参照）へ置き換えました。** `sources` 配列も JSON・生成出力から削除済みです。`PUBLISH_SOURCE_URL = true` をにしても影響するのは `rows[].sourceUrl`（詳細ポップアップの出典行。既定では非表示）と `machines[].url` だけで、記事本文には出ません。
+
+**JSON 統一後も既定は `false` のままにします**（`LLMBENCHMARK.json` の URL がそのまま社内 Gitea の URL なため）。
+
+## 公開してはいけない内部固有情報 ★
+
+`ARTICLES.md` 自体は社内ドキュメントなので固有情報を書いてよいです。
+**公開されるのは記事本文（`LocalLlmBench.jsx`）と一覧・詳細ポップアップ（`llm-bench.json`）だけ**だと心得てください。
+
+| 種類 | 書いてはいけない語（現在の残存状況は各注記参照） |
+|---|---|
+| コンピュータ名・機種名 | `AI TOP ATOM` / `WhitebearATOM1` / `GIGABYTE` / `whitebearatom2` / `Whitebear2026`（2026-12-07 に記事・JSON から除去。公開名は `DGX Spark` / `Ubuntu` / `WSL`） |
+| 環境設定リポジトリの情報 | `gitadmin`、`DGXSparkLLMEnv` / `Atom2LLM` / `WSL-llm`、`cliclie`、Gitea の URL・パス（**公開バンドルでは 0 件** — 2026-12-07 の JSON 統一で `engineText` / `raw` が消え、lead の書き直しで `Gitea` / `WSL-llm` 言及も除去済み） |
+| 社内アドレス・ポート番号 | `192.168.*`、`port 8xxx`（`備考` 原文には入っている。生成時に `port <番号>` を除去し、ポップアップの「API ポート」行も描画しない） |
+| ローカルパス・ユーザー名 | `C:\…`、`D:\cresome.tech\…`、`/home/…`（`備考` の `bench/2026-12-07*/` のようなリポジトリ相対パスはローカルパスではないため残す） |
+| ランチャー名・社内命名 | `strataQ3` / `qwen38flashnextexl3_4p05` / `swift40` など（**2026-12-07 に除去** — `rows[].launcher` / `raw` フィールド廃止・lead の書き直しで一覧・記事ページとも 0 件） |
+
+### 機種の呼称（検証機: `machines[].short` と `machines[].label`）
+
+`LLMBENCHMARK.json` の `環境` には機種名がありません。**公開向けの呼称は www 側で管理**します。旧社内機種名（`AI TOP ATOM` / `whitebearatom2` / `Whitebear2026`）は **2026-12-07 に下記へ置換済み**です。
+
+| 機種キー | `MACHINES[].machineShort` → `machines[].short` / `rows[].machine`（一覧「検証機」列・測定環境・メモリ凡例・ポップアップ） | `MACHINES[].label` → `machines[].label`（記事「検証機」行） |
+|---|---|---|
+| `atom1` | `DGX Spark` | `DGX Spark (GB10 128GB)` |
+| `atom2` | `Ubuntu` | `Ubuntu (26.04.1 LTS + Core i9-12900F 32GB + AMD R9700 32GB)` |
+| `wb2026` | `WSL` | `WSL (Core Ultra7 270K Plus 96GB + RTX5090 32GB)` |
+
+- 記事本文（lead・測定条件・記事下部の note）では機を `DGX Spark` / `Ubuntu 機` / `WSL 機` と表記します。
+- `machines[].name`（社内機種名）と `sources` 配列は **2026-12-07 に JSON と生成出力から削除**しました（公開バンドルに固有名詞として混入していたため）。`fetch-llm-bench.mjs` の `MACHINES[].machine`（社内名）は参考用として残しますが、出力には含めません。
+- 呼称を再変更するときは `MACHINES[].machineShort` / `label` を差し替えて `npm run bench:fetch` を実行するだけでよい — JSON 統一（2026-12-07）以降、`machines[].short` / `label` と全行の `machine` はスクリプトがリポジトリから直接出力するため、JSON の手動書き換えは不要（旧 `patch-bench` FIX → JSON 側機種名置換の順で作業する手順は廃止）
+- `data.note`（記事下部の注記文）と `LocalLlmBench.jsx` の lead・測定条件欄に機種名が直書きされている箇所は手での書き直し（2026-12-07 に上記呼称へ更新済み）
+
+### みどころ（`lead` 段落）の書き方
+
+- 機は `DGX Spark` / `Ubuntu 機` / `WSL 機` と書く。旧社内機種名（`AI TOP ATOM` / `Whitebear2026` / `whitebearatom2`）を**本文に一切出さない**
+- リポジトリは名指しせず「各環境の設定リポジトリ」のように書く（`WSL-llm` 等のリポジトリ名や `Gitea` 等のプラットフォーム名を出さない）
+- 数値は JSON の実測値だけを引用する（`decode` / `prefill` / `TTFT`）。生成 JSON に無い値を書き足さない
+- 「測定条件」欄は JSON の `環境.メモリ使用量の注記` と同じ条件文を使い、機種差はここに寄せる
+
+### 公開前チェックリスト（`npm run build` 後・必須）
+
+```powershell
+# dist の JS に固有情報が 0 件であること
+Select-String -Path dist\assets\*.js -Pattern '192\.168|gitadmin|whitebear|AI TOP ATOM|DGXSparkLLMEnv|Atom2LLM|WSL-llm|cliclie'
+```
+
+- 0 件を確認してから公開します。生成直後に `src/data/articles/llm-bench.json` へ同じ語が無いことも確認してください
+- `scrubLocalAddr()` は `192.168.*` を「LAN 限定」に置換しますが、**機種名・リポジトリ名は置換しません**（記事側の文章と `machines[].short` / `label` で消す）
+- **2026-12-07 実測**: 旧社内機種名（`AI TOP ATOM` / `whitebear` / `Whitebear` / `GIGABYTE`）・`WSL-llm`・`Gitea` は `llm-bench.json`・記事ソース（`LocalLlmBench.jsx` / `BenchTable.jsx` / `BenchDetailModal.jsx`）・描画ページ（puppeteer で記事全体をスキャン）のいずれも **0 件**になった
+  - **残る既知の固有情報は JSON 統一移行（2026-12-07）ですべて解消**: `Atom2LLM`（`wb2026:clef` の `engineText` / `raw` 由来）→ フィールド廃止で 0 件、ランチャー名（`rows[].launcher` / `raw`）→ 廃止、lead の除外環境名（`swift40` 等）→ 書き直しの各 0 件。社内機種名（`MACHINES[].machine`）は生成 script 内の参考用としてのみ残存（出力に含めない）
+  - `npm run build` 後の `dist` 実測（2026-12-07・移行後）: `192.168` / `gitadmin` / `cliclie` / 旧機種名（`whitebear` / `AI TOP ATOM` / `GIGABYTE` / `WhitebearATOM`）/ `WSL-llm` / `DGXSparkLLMEnv` / `Atom2LLM` / ランチャー名（`strataQ3` / `swift40`）= **すべて 0 件**（2026-11-25 実測は旧機種名 39+27・`Atom2LLM` 2・`WSL-llm` 2 件だった）
+
+## 記事本文の更新手順
+
+1. `npm run bench:fetch` を実行し、台数を確認する（2026-12-07 の期待値: atom1 4 / atom2 3 / wb2026 7 = **14 件**）
+2. `src/data/articles/llm-bench.json` を確認する
+   - `machines[].short` / `label` が公開向け呼称になっているか（旧社内機種名が出ていないか。「機種の呼称」節参照）
+   - `machines[].memoryKind`（`VRAM(GB)` の有無で判定）/ `memoryNote`（リポジトリの注記優先・wb2026 は www 側フォールバック）が `環境` JSON の定義と合っているか（**atom1 は使用量**）
+   - `note`（記事下部の注記文）が現在の測定条件を書いているか（Strata 系の別条件は JSON に無いので残す）
+   - `machines[].url` が `null`（`PUBLISH_SOURCE_URL = false`）か。`sources` 配列は存在しないこと（2026-12-07 に削除）
+3. `src/pages/articles/LocalLlmBench.jsx` の `lead`（みどころ）を書き換える。**固有情報を書かない**（上の禁止語表を参照）。`測定環境` / `測定条件` / `掲載件数` / `検証機` の 4 行は `bench` から自動で出ます（`検証機` は `machines[].label`）
+4. `src/data/articles/index.js` の `date` を更新日にする（サイドメニュー「記事」直下と一覧ペインの日付はこれに追随）
+5. `npm run build` → 公開前チェックリスト（`dist` の grep が 0 件）→ 公開
+
+### 記事に引用できる数値（2026-12-07 の JSON から抽出）
+
+- 掲載 **14 件**（DGX Spark 4 / Ubuntu 3 / WSL 機 7）。モデル名は 11 種（表記揺れ含む: Qwen4-35B-A3B / Qwen3.8-27B 系 / Qwen3.8 Flash-Next 125B 系 / Swift-Qwen3.8-27B / Qwen3-VL-8B / Clef-Flash 9B / hermes LoRA）、推論エンジンは 7 系統（TabbyAPI + ExLlamaV3 / Hibana / llama.cpp / hipfire / vLLM-Radiance / Strata / basalt）
+- **decode 上位**: 744.965 T/s（Qwen4-35B-A3B / basalt 0.7.0・WSL 機）→ 297.545（Qwen3.8 Flash-Next 125B / basalt 0.7.0・WSL 機）→ 288.66（Qwen3.8-27B QUASAR-NVFP4 / basalt 0.7.0・WSL 機）→ 178.41（Qwen3.8-Flash-Next 125B の IQ3_S / Strata 0.2.19）→ 154.26（Qwen 3.8 27B の MQ4V2 / hipfire 0.4.8・Ubuntu 機）
+- **prefill 首位**: 14,852.5 T/s（Qwen4-35B-A3B / basalt 0.7.0・WSL 機）。2 位 13,233.1（Qwen3.8-27B / basalt 0.7.0）、3 位 8,983.4（Qwen3-VL-8B / llama.cpp・WSL 機）
+- **TTFT**: 14 件中 11 件に実測値（null 3 件: Ubuntu の hipfire / clef / VL）、最短 0.16 秒（Qwen4-35B-A3B EXL3 5.13bpw・DGX Spark 機）
+- 計測日範囲: 2026-10-13 〜 2026-12-07
+
+### みどころ段落の文案（2026-12-07 採用版）
+
+lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値（2026-12-07 生成）だけを引用している。
+
+```jsx
+<p className="lead">
+  みどころは、今回の更新（2026-12-07）で 3 台分の測定データを統一 JSON
+  （各環境設定リポジトリの <code>LLMBENCHMARK.json</code>）へ集約し、一覧を 14 環境に更新したこと。
+  行をクリックしたときの詳細諸元に、TTFT（応答が始まるまでの時間）・量子化形式・投機実行の計測値が加わりました。
+</p>
+<p className="lead">
+  Qwen4-35B-A3B が今回初めて計測されました。WSL 機（basalt 0.7.0・NVFP4・ctx 1,048,576 ネイティブ）は
+  decode 744.965 T/s・prefill 14,852.5 T/s が全件首位、TTFT は 0.209 秒です。
+  DGX Spark 機の同モデル（EXL3 5.13bpw・自己校正）は decode 67.54 T/s・prefill 2,482.37 T/s です。
+  また WSL 機では basalt 0.7.0 が Qwen3.8 Flash-Next 125B を decode 297.545 T/s（prefill 5,285.4 T/s）、
+  Qwen3.8-27B を 288.66 T/s（prefill 13,233.1 T/s）まで引き上げ、2 位・3 位になりました。
+  前回首位の Strata IQ3_S（178.41 T/s）は 4 位です。
+  Ubuntu 機の hipfire 0.4.8 は decode 154.26 T/s・prefill 4,148.75 T/s を記録しています。
+</p>
+```
+
+- 1 段落目（`自社内のローカル環境で…` の lead）はそのまま据え置きで構いません
+- 禁止語（`AI TOP ATOM` / `whitebearatom2` / `Whitebear2026` / `WSL-llm` など）を 1 文字も入れないこと
 
 ## ベンチマーク一覧（記事1）
 
 `src/components/articles/BenchTable.jsx` / `src/components/articles/BenchDetailModal.jsx`
 
-### 列（全15・すべてソート可能）
-順位 / モデル名（2行目に HuggingFace の `提供者/モデル名` とリンク）/ 重み名 / decode (T/s) / prefill (T/s) / コンテキスト長 / 使用メモリ (GB) / 機種名 / OS / CPU / 搭載RAM / 推論エンジン / エンジン版 / **計測日** / **備考**
+### 列（全6列・すべてソート可能）
 
+順位 / モデル名 / decode (T/s) / prefill (T/s) / CTX / 検証機
+
+**2026-12-07 に 15 列 → 6 列へ削減**（削った列: 重み名 / 使用メモリ (GB) / 機種名→「検証機」へ改名 / OS / CPU / 搭載RAM / 推論エンジン / エンジン版 / 計測日 / 備考。削った列のデータは詳細ポップアップに全部残ります）。
+
+- **モデル名列**: HuggingFace ID（`提供者/モデル名`）を **1 行**で表示（リンク付き。旧: モデル名と ID の2行表示）。`modelId` の無い行（現状 24/50）はモデル名へフォールバックし、両方無い行（2 件: `wb2026:strataK4` / `strataN4`）は「—」。ソートも同じ表示値（HF ID → モデル名）で行う
+- **数値書式**: decode / prefill は**小数2桁固定表示**（第2位四捨五入・桁区切り・右寄せ（`.bench-num`）。例: `71.2` → `71.20` / `744.965` → `744.97`）。CTX 列はラベル `CTX`・**1024 基準の K/M 表記**（262,144 → `256K` / 1,048,576 → `1M` / 1,000,000 → `976.6K`）。ソートは生数値（`context`）で行う
+- **順位**は **decode 降順**で採番（`null` は末尾）— 不変。既定ソートは順位昇順（= decode 降順）
+- **JSON 統一で実装済み（2026-12-07）**: `量子化` / `投機実行` / `TTFT` は詳細ポップアップ（`BenchDetailModal.jsx`）の行（一覧の列は増やさない）。`重みサイズ (GB)` もポップアップのみ。列を増やす場合は `min-width: 720px` の下限と `.bench-hint` の「6 列」文言を同時に直すこと
 - **固定表示**: ヘッダー行（`position: sticky; top: 0`）と先頭2列（順位 `left: 0`、モデル名 `left: 58px`）。交差部はヘッダーが前（`z-index: 5`）。ヘッダー地色は不透明（`#f3f4f7`）にして、スクロールで下を通過する行が透けないようにしています。
-- **幅の追従**: `.bench-table` は `width: 100%` + `min-width: 1591px`。`min-width: max-content` にすると列の折返しが無視され、広い画面でも必要幅（約 2.3k px）で固定されたままになるため数値で下限を決めています。テキスト系列は `white-space: normal` + `word-break: keep-all`（日本語を1文字ずつ割らない）＋ `overflow-wrap: anywhere`（長い英数字語は切る）。
-- **ソート**: ヘッダー押下で列切替（`first` が初回方向。性能値は降順、名称は昇順、計測日は新しい順）、再押下で反転。`aria-sort` を付与。値の無い行（未計測・未記載）は昇降順を問わず末尾。
-- **行クリック**で詳細ポップアップ（`role="dialog"`、閉じるボタンへフォーカス移動、`Esc` / 背景クリックで閉じる）。原文表記は「出典（環境設定リポジトリの原文表記）」として折りたたみ表示。
+- **幅の追従**: `.bench-table` は `width: 100%` + `min-width: 720px`（旧 1560px を 6 列化に合わせて引き下げ）。`min-width: max-content` にすると列の折返しが無視され、広い画面でも必要幅で固定されたままになるため数値で下限を決めています。1440px 幅（コンテナ 842px）では横スクロールなし
+- **ソート**: ヘッダー押下で列切替（`first` が初回方向。性能値・CTX は降順、名称は昇順）、再押下で反転。`aria-sort` を付与。値の無い行（未計測・未記載）は昇降順を問わず末尾。
+- **行クリック**で詳細ポップアップ（ネイティブ `<dialog>` + `showModal()`、`closedby="any"` のライトディミット、`Esc` / 背景クリックで閉じる）。**「機種名」行は 2026-12-07 に「検証機」行へ改名**（値は `rows[].machine`＝短称。サブタイトルも短称）。**同日の JSON 統一移行で `量子化` / `TTFT` 行を追加**、「推論エンジン」行は `engine` を使用（`engineText` 廃止）。「API ポート」行と `row.raw`（「出典（環境設定リポジトリの原文表記）」折りたたみ）ブロックは削除した（`備考` 内の `port <番号>` は生成時に除去）。その他の行（OS / CPU / GPU・メモリ / 搭載RAM / モデル名 / HuggingFace ID / 重み名 / 重みサイズ / decode / prefill / コンテキスト・KV / 使用メモリ / エンジンバージョン / 計測日 / 備考 / 投機デコード）は維持
 
-### 数値の代表値ルール（抽出の勘所）
-- `<br>` で区切られた**第1ブロック＝現行値**。旧エンジン値（`0.1.40.3: 120.7〜166.2` 等）を順位に使うのを防ぎます
-- 「平均 X」があれば X、無ければ第1ブロック内の最大値
-- `同上` は直前行を継承。範囲（`〜`）は上限。`14.2 + 1.4GB` は合計。MiB/GiB 併記は括弧内を優先（`（+163MB）` などの差分表記は除く）。`（空き …）` は捨てる
-- **順位**は decode 代表値の降順で採番（`null` は末尾）
-- **セル内括弧の対照値に注意**（2026-11-18 確認）: 「`32.65 T/s（EXL3 4.05bpw 47.33 T/s 比 −31%）`」のように括弧内へ対照値を書くセルは、
-  「平均」の無いセルで最大値を採用する `parseRate` が括弧内の 47.33 を拾う。抽出側は他行への影響を避けて変えず、生成後に JSON 側で現行値（32.65）へ補正している
-  （`atom1:qwen38flashnextgguf`。再生成のたびに要補正）
+### 数値の代表値ルール
+
+**README 解析時代の抽出ルールは 2026-12-07 に削除済み。** `decode` / `prefill` / `メモリ使用量(GB)` / `重みサイズ(GB)` は JSON の数値を直接使う（リポジトリ側が数値と単位を確定させているため `parseRate` / `parseSize` / `sumWeighted` の正規表現抽出は不要）。
+
+- **順位**は decode の降順で採番（`null` は末尾）— これは不変
+- **表示書式（2026-12-07〜）**: 一覧の decode / prefill 列は**小数2桁固定表示**（第2位四捨五入・桁区切り・右寄せ。例: `71.2` → `71.20` / `744.965` → `744.97`。同日のユーザー要望で末尾0も固定）、CTX 列は 1024 基準の K/M 換算（`262,144` → `256K`。数値は `備考` の `ctx <数値>` から抽出）。詳細ポップアップの `decodeText` / `prefillText` / `contextText` はリポジトリの数値をそのまま使う（`744.965 T/s` 等の原値）
+- README 時代に発生した誤読（`32.65 T/s（EXL3 4.05bpw 47.33 T/s 比 −31%）` から 47.33 を拾う／`14.2 + 1.4GB` の合算／MiB・GiB 併記／`同上` 継承／`（空き …）` の除去）は、JSON 側が数値と単位を確定させているので構造的に再発しない
+- `null` のセルは「—」を出します（推測で埋めない。現行 14 件では `重みサイズ(GB)` 1 件（atom1 の Hibana 行）/ `TTFT(s)` 3 件 / `decode`・`prefill` 3 件（判定専用・生成ベンチ未実施）が `null`）
+- **atom1 のメモリ値は使用量です**（「総量 121.6GB − MemAvailable」。README 時代は MemAvailable の空き量で**定義が反転していた**）。一覧の使用メモリ列と `.bench-mem-kind` は 2026-12-07 に削除済み。記事下部の凡例は移行以降リポジトリの `メモリ使用量の注記` 文をそのまま使っており、詳細ポップアップの「使用メモリ」行（`memoryText`）も同じ定義。書き換え時に古い「空き量」基準の文を混入させないこと
 
 ### 計測日と備考の運用
-- `measuredAt` は README の「測定日: …」注記から `extractMeasuredDates` で自動抽出します。
-  - 名前は**完全一致**（前後が `[A-Za-z0-9_]` でない）だけを対象にします（`qwen38` が `qwen38swift…` に部分一致して別行の日付を拾う誤りの防止）
-  - 「全環境 / 全モード / 一括切替・一括計測」を含む注記は、行頭の測定日を未確定の全行へ展開（AI TOP ATOM の 17 行 = 2026-09-24、`qwen38flashnextexl3_3p05` のみ 2026-09-30）
-  - 同じ名前の再計測が複数書かれると**後勝ち**（`strataQ3` = 2026-10-25）
-  - whitebearatom2 は「測定日」注記が無いため、表ヘッダー「実行状況（2026-10-17 時点）」を `headerDate` で全行に適用
-- `note`（備考）は自動生成しません（既定は空欄）。
-- **手動追記は再生成でも消えません**: `fetch-llm-bench.mjs` が既存 JSON を読み、`note` は常時、`measuredAt` は自動抽出できなかった行について既存値を維持します。`Whitebear2026` の 6 行（`strataQ3` / `strataK4` / `strataN4` / `strataI2` / `maya` / `clef`）は、正本を Gitea `WSL-llm` へ移した 2026-11-25 時点で README に「測定日」注記が無いため `measuredAt` が空欄になります（根拠は各節の日付: strata 系と `clef` = 2026-11-23、`maya` = 2026-11-07 相当）。`patch-bench.mjs` の FIX で補ってください。`whitebearatom2` の `strata`（2026-10-26 追加）は表ヘッダーの日付が更新されないため、JSON で直接補正していましたが、2026-11-07 にヘッダーが 2026-11-01 へ更新されたため自動抽出されるようになり手動補正は不要になりました。
-- **全環境注記の展開で古い日付が塗られる行に注意**（2026-11-14 確認）: AI TOP ATOM の「測定日: 2026-09-24（全環境一括）」注記は、注記より後に追加された行（Ripple / Nanbeige / SC 量子化 / 11-10 再計測で更新された行）にも 2026-09-24 を展開して塗ります。README の「2026-11-10 再計測」節と各所の「2026-11-01 / 11-09 実測」記載に合わせて、再生成後に JSON 側で上書き補正する（抽出側が「成功」と判定するため既存値維持ロジックが効かない）。対象は検証履歴の 2026-11-14 項参照。
-- **README の「測定日」注記に名前が並ばない節も 09-24 に塗られる**（2026-11-18 確認）: 「**2026-11-14 実測（Unsloth Dynamic 3.1 GGUF 4 環境）**」のような節は
-  `extractMeasuredDates` の対象行（`測定日` を含む行）ではないため、全環境注記の 2026-09-24 が残る。再生成後に JSON で上書き補正し、
-  補正一覧は scratch 直下の `patch-bench.mjs`（`measuredAt` / `note` / 代表値補正と順位再計算）として保持している
-- **備考（`note`）は手動運用**: 2026-11-18 から GGUF 4 行・`Muse`・`rippleexl3d` に入れた（6 行）。`note` は再生成で常に既存値が維持される
-- **atom2 の表ヘッダー日付より後に追加された行**（2026-11-23 確認）: `atom2:clef`（README 上 2026-11-21 追加）には表ヘッダー「2026-11-11 時点」が適用されるため、`patch-bench.mjs` の FIX で 2026-11-21 に補正（備考も同時投入）
+
+- `measuredAt` は JSON の `計測日`（`yyyy/mm/dd`）を `yyyy-mm-dd` に正規化するだけです。README の「測定日」注記を辿る `extractMeasuredDates` / `headerDate` は 2026-12-07 に削除済み
+  - 旧方式で起きていた事故（「全環境一括」注記の 2026-09-24 が後に追加された行へ塗られる／表ヘッダーの日付が全行に適用される／同名再計測が後勝ち）は構造的に発生しません
+- `note`（備考）は JSON の `備考` をそのまま使います。www 側の「既存 JSON の `note` を維持する」ロジックは移行とともに削除済み（正本一箇所。直しが要る場合はリポジトリ側を直す）
+- `備考` に `port <番号>` が原文で入っています。**公開記事に出さない**ため、生成時に除去します（「A / port N / B」→「A / B」、「・port N」、「. port N」の 3 パターン）。詳細ポップアップの「API ポート」行も描画しません
+- `備考` から `ctx <数値>`（最初の出現）を抽出して `context` に格納します（K/M 換算などの表示層は `BenchTable.jsx`）
 
 ## 既知の制限
 
-- HuggingFace ID は README・起動スクリプトに実在する表記のみ登録しています（`MODEL_IDS`）。原文に提供者名が無い行（`tabby` / `exl` / `Muse` / `qwen38flashnextexl3*` / `glm53flash*`）は `null` のまま一覧に「—」を出します（推測で埋めない）。
-- AI TOP ATOM の「使用メモリ」は README の定義どおり**アイドル時の MemAvailable（空き）**で、値が大きいほど余裕があります（機種ごとに `.bench-mem-kind` と記事下部の凡例で明示）。
-- 数値は各 README の実測集計値です。環境状態が違う値の絶対比較はできないため、一覧・記事本文に注記を置いています。
-- README 側の表ヘッダー名（`ランチャー` / `decode` / `prefill` / `切替コマンド` 等）を変えると抽出に失敗します（その場合は非ゼロ終了し、既存 JSON はそのまま残ります）。
-- **Whitebear2026 は本文抽出**のため、README の記載形式（「`strataq3` **178.41** / … T/s」「単体ベンチ: prefill X / decode Y tok/s」「\| モード \| 重み \| DL \|」表）を変えると、**行が減る・値が落ちる**形で静かに壊れます。表構成のような非ゼロ終了では検知できないので、再生成後に wb2026 が 6 行あることと数値を目視確認してください（2026-11-25 時点）。
-- 生成 JSON は `scrubLocalAddr()` で `192.168.*` を「LAN 限定」に置換します。`PUBLISH_SOURCE_URL` が `false` でも、README 本文（索引表セルの FW 記述など）が `engineText` 経由で入るため（2026-11-25 に dist へ漏れた実測あり）。
+- **HuggingFace ID は JSON の `HuggingFace` を採用します**（`MODEL_IDS` 手動マップは 2026-12-07 の移行とともに削除済み）。モデル名列は HF ID を1行で出し、**`modelId` の無い行はモデル名へフォールバック**します（現行 14 件で null は 1 件のみ: wb2026 の Strata 行 → モデル名「Qwen3.8-Flash-Next 125B MoE」を表示。推測で埋めない運用は不変）
+- **`環境` に機種名がありません。** 公開向け呼称は www 側で持ちます（`MACHINES[].machineShort` / `label` → 「機種の呼称」節。2026-12-07 に `DGX Spark` / `Ubuntu` / `WSL` へ置換済み）。
+- **atom1 の「使用メモリ」は使用量です**（総量 121.6GB − MemAvailable。README 時代の「空き量」とは定義が反転していた）。一覧の使用メモリ列は削除済みで、記事下部の凡例は移行以降リポジトリの `メモリ使用量の注記` 文をそのまま使用。`data.note` を書く時も空き量基準の文を混入させないこと。
+- `RAM(GB)` は wb2026 が **96（ホスト搭載量）**で、掲載済みの「WSL 割当 86GB」と食い違っています。一覧の搭載RAM列は削除済みのため、ポップアップの「搭載RAM」行と `machines[].ram` は www 側表記（`86GB（WSL 割当）`）を継続中。**未解決**。
+- `メモリ使用量の注記` を持たない機種（wb2026）のメモリ凡例は www 側で管理します（現行の文: 「実測 VRAM（32GB 中）」）。
+- `計測日` の `null` は現行 0 件（14 件すべて値あり。旧 atom1 の未計測行はスリム化で消滅）。計測日列は一覧から削除済み（2026-12-07）で、詳細ポップアップに表示されます。
+- 数値は各環境の実測集計値です。環境状態が違う値の絶対比較はできないため、一覧・記事本文に注記を置いています。
+- 生成 JSON は `scrubLocalAddr()` で `192.168.*` を「LAN 限定」に置換します。`LLMBENCHMARK.json` は 2026-11-25 時点で固有情報 0 件（`bench-json-audit.mjs` で監査）ですが、**機種名・リポジトリ名は置換対象外**なので記事側で消します。
+- README 解析時代の「表ヘッダー名の変更で抽出失敗」「wb2026 の本文抽出が静かに壊れる」問題は消えます。**置き換わる失敗モードは JSON のキー名変更**で、これは非ゼロ終了で検知します。
 
 ## 検証履歴
 
@@ -188,4 +337,42 @@ npm run bench:fetch
 - 意図的な空欄: `wb2026:maya` の計測日（README に記載なし）と `atom1:rippleexl3d`（未計測）。モデル名が「—」になるのは `wb2026:strataQ3` / `strataK4` / `strataN4` で、Gitea `WSL-llm` 本文に個別のモデル表記が無いため（HuggingFace 欄は README に実在する ID のみ）
 - 公開: `main` `859be4c` / `publish` `9896cb1`（2026-11-25 09:06）。本番 `www.cresome.tech` の `index.html` は `index-zBj5S5UZ.js` を参照（200）、main JS に `2026-11-25` と「環境（データ生成日」、`llm-bench-Cdi5gH62.js`（200）に `wb2026:clef` / `atom1:qwen38tfm4` / `atom2:hipfire` を確認。公開 JS 内の `192.168` は 0 件。puppeteer を本番へ向けて再実行（`BASE_URL=https://www.cresome.tech`）→ 表 50 行・全 50 行クリック突合 **ALL PASS**（fails 0・js errors 0）
 
+### 2026-11-25 ベンチマークデータを 3 台統一の `LLMBENCHMARK.json` に集約（README 解析を廃止予定）
+
+- 3 リポジトリに `LLMBENCHMARK.json`（main）が追加されました。`環境`（1 行）+ `LLM別ベンチマーク結果`（配列）の構成で、**13 キーは 3 台とも欠落・追加 0 件**（`D:\cresome.tech\scratch\bench-json-audit.mjs` で監査）
+- 件数は atom1 35 / atom2 9 / wb2026 14 = **58 件**（現行の www JSON は 50 行。wb2026 は本文抽出で落ちていた 8 環境が戻る）
+- **`環境` に機種名がありません。** `RAM(GB)` は atom1 121 / atom2 32 / wb2026 96、`VRAM(GB)` は atom1 のみキー無し、`メモリ使用量の注記` は wb2026 に無い
+- **atom1 のメモリ値は README 時代と定義が反転**（JSON は「総量 − MemAvailable」の使用量）。`HuggingFace` は URL で atom1 35/35・atom2 8/9・wb2026 11/14 に入っており、`MODEL_IDS` 手動マップは縮小できる
+- **新指標 `TTFT(s)`**: 58 件中 46 件に値（atom2 は 8/9 が `null`）。`量子化` / `投機実行` も全機種に入る。`計測日` は `yyyy/mm/dd`（atom1 に `null` が 1 件）、`備考` に `ctx` と `port` を含む
+- **公開バンドルの固有情報を実測**（現行の公開物 `dist/assets/*.js`）: `192.168` = 0 件、`gitadmin` = 0 件、`cliclie` = 0 件。一方 **`AI TOP ATOM` = 39 件 / `whitebear` = 27 件 / `Atom2LLM` = 2 件 / `WSL-llm` = 2 件**
+  - 機種名は `machines[].name` / `short` と全行の `machine`（一覧の「機種名」列・詳細ポップアップ）由来。`WSL-llm` は記事 lead の `<code>`、`Atom2LLM` は詳細ポップアップの `engineText`（README 原文表記「…Atom2LLM 準拠・2026-11-23 から LAN 公開（HOST=0.0.0.0…）」）由来
+  - **JSON 統一で `engineText` / `raw` は消える**ので `Atom2LLM` は自然に解消します。機種名は `MACHINES[].machineShort` の差し替え、`WSL-llm` は lead の書き直しで消してください
+- **`fetch-llm-bench.mjs` の JSON 化は未実施**（2026-11-25 時点）。README 解析経路が稼働中で、`npm run bench:fetch` は README から 50 行を生成します。上記のスキーマ・マッピング・運用が移行後の仕様です
+
+### 2026-12-07 一覧列削減（15 → 6 列）・検証機呼称への変更（データ内容は不変）
+
+- **一覧列を 6 列に削減**: 順位 / モデル名 / decode (T/s) / prefill (T/s) / CTX / 検証機（`BenchTable.jsx`）。削った列: 重み名 / 使用メモリ (GB) / 機種名 / OS / CPU / 搭載RAM / 推論エンジン / エンジン版 / 計測日 / 備考 — データは詳細諸元ポップアップ（`BenchDetailModal.jsx`）に全部残す。「機種名」列は「検証機」へ改名
+- **モデル名列**: HuggingFace ID（`提供者/モデル名`）を1行表示に（旧: モデル名+ID の2行）。`modelId` 無しの行（24/50）はモデル名へフォールバックし、両方無い 2 件（`wb2026:strataK4` / `strataN4`）は「—」。ソートも表示値（HF ID → モデル名）使用
+- **数値書式**: decode / prefill は小数点第2位四捨五入・桁区切り・右寄せ（のち同日にユーザー要望で**小数2桁固定表示**へ変更: `71.2` → `71.20`）。CTX 列はラベル `CTX`・1024 基準 K/M 表記（262,144 → `256K` / 1,000,000 → `976.6K` / 1,048,576 → `1M`）。ソートは生数値
+- **検証機呼称**: `AI TOP ATOM` / `whitebearatom2` / `Whitebear2026` → `DGX Spark` / `Ubuntu` / `WSL`。正式表記（`machines[].label`・記事「検証機」行）は `DGX Spark (GB10 128GB)` / `Ubuntu (26.04.1 LTS + Core i9-12900F 32GB + AMD R9700 32GB)` / `WSL (Core Ultra7 270K Plus 96GB + RTX5090 32GB)`。`machines[].name`（社内機種名）と `sources` 配列を JSON・生成出力から削除し、全 50 行の `machine` と `data.note` も置換。`fetch-llm-bench.mjs` の `MACHINES`（`machineShort` 更新・`label` 追加・`machine` は参考用化）も同じ値に同步
+- **記事本文**: 「出典」行 → 「検証機」行（`machines[].label`。`.article-sources` → `.article-meta-list` に改名、リンク用の `a` スタイルは削除）。lead 段落・測定条件欄の機種名を公開向け呼称（`DGX Spark` / `Ubuntu 機` / `WSL 機`）へ置換し、`Gitea` / `WSL-llm` の言及を除去。ポップアップは「機種名」行の「検証機」改名以外従来どおり（`row.raw` の原文表記・API ポート行含む）
+- **CSS**: `.bench-table` の `min-width` 1560px → 720px。孤立ルール（.bench-model-name / .bench-model-id / .bench-mem-kind / .bench-date / .bench-wrap / .bench-note / .bench-clip）を削除し `.bench-model-cell` / `.bench-model-link` を追加
+- **`useBench.js` の競合修正**: 旧実装（effect ごとの `listeners` 集合 + import 解決時 `finally` 削除）は StrictMode の効果二重実行と複数コンポーネント購読の絡みで `setData` が取りこぼされ、dev 環境で「ベンチマークデータを読み込んでいます…」が間欠的に固まる事象を実測で確認。モジュールレベルの単一 pending promise + 購読ごとの alive フラグへ置換。本番ビルド（StrictMode の二重実行なし）では従来も顕在化しないバグ
+- 検証（puppeteer・dev サーバー 1440px・`D:\cresome.tech\scratch\bench-verify-20261207.mjs`）: 全 50 行を表セル（順位 / モデル名 / HF リンク / decode / prefill / CTX / 検証機）で JSON と逐一行突合 → **ALL PASS**（fails 0・js errors 0）。meta「検証機」行 3 表記・「出典」行不在・記事ページ描画 DOM の固有名詞スキャン（旧機種名 / `WSL-llm` / `Gitea` / `Atom2LLM` / `192.168` 等）0 件・1440px で横スクロールなし・ポップアップ「検証機」行＋従来行（OS / CPU / 重み名 / 計測日 / 備考 / raw など）維持・CTX 降順ソートで先頭 `1M`。プローブ 4/4 回安定（useBench 修正後）
+- `npm run build` 成功（llm-bench チャンク 86.63 kB / gzip 17.27 kB）。`dist/assets/*.js` + css の grep 実測: 旧機種名（`whitebear` / `AI TOP ATOM` / `GIGABYTE`）/ `WSL-llm` / `DGXSparkLLMEnv` / `192.168` / `gitadmin` / `cliclie` = **0 件**、`Atom2LLM` = 2 件（`wb2026:clef` の `engineText` / `raw` 由来）。公開（publish ブランチへのデプロイ）自体は未実施
+- 残る既知の固有情報（既存・別タスク）: `wb2026:clef` の `engineText` / `raw` 内 `Atom2LLM`、`rows[].launcher`・ポップアップ `raw` のランチャー名、lead の除外環境名（`swift40` 等）。
+- 記事日（`src/data/articles/index.js`）は 2026-11-25 → **2026-12-07** に更新（ユーザー指摘「記事のタイムスタンプが今日の日付になっていない」により。サイドメニューの `nav-sub` と一覧ペインの日付も追随）
+- **リポジトリ側の新データ調査（2026-12-07・次項で反映済み）**: ユーザーの質問（「Qwen4 等の情報は wsl リポジトリにはなかったか」）を受けて 3 台の `LLMBENCHMARK.json` を実 Fetch したところ、**11-25 の監査時（atom1 35 / atom2 9 / wb2026 14 = 58 件）からリポジトリ側がスリム化され、現在は atom1 4 / atom2 3 / wb2026 7 = 14 件**になっていた。新着の実測は Qwen4-35B-A3B 2 件（wsl: basalt 0.7.0 NVFP4・decode 744.965 / prefill 14,852.5 / TTFT 0.209 / ctx 1,048,576 native・計測日 2026-12-07、atom1: turboderp EXL3 5.13bpw・decode 67.54 / prefill 2,482.37・計測日 2026-12-05）と、wsl の basalt 0.7.0 系 3 件（Qwen3.8-Flash-Next 125B decode 297.545 / Qwen3.8-27B decode 288.66・both 2026-12-07、Qwen3-VL-8B decode 153.7・2026-12-06）。**当時現行の一覧（50 行）は 2026-11-25 の README 解析スナップショットで、これらのデータは未反映だった**。反映方法はユーザーが **「JSON 統一移行」を選択** — 実施内容は次項「JSON 統一移行の実施」参照
+
+### 2026-12-07 JSON 統一移行の実施（50 → 14 行・Qwen4-35B-A3B 等新データ反映）
+
+- **`scripts/fetch-llm-bench.mjs` を全面書き換え**: Gitea 3 台の `LLMBENCHMARK.json`（`/raw/branch/main/`）取得 → 検証（`環境` の OS・CPU・GPU・RAM(GB) + 13 キー + 配列件数）→ 行変換。README 解析スタック（`buildSummaryRows` / `buildAtom2Rows` / `buildWslRows` / `extractTable` / `extractMeasuredDates` / `headerDate` / `parseRate` / `parseSize` / `sumWeighted` / `MODEL_IDS` / ランチャー機構 / 既存 JSON の `note`・`measuredAt` 維持ロジック）を削除。`parseEngine` は維持し、`ENGINE_NAMES` に `basalt` / `hipfire` / `Hibana` を追加（無いと engine が原文フォールバックになる）
+- **行**: atom1 4 / atom2 3 / wb2026 7 = **14 行**（旧 50 行スナップショットを置換。`generatedAt` 2026-12-07）。順位は decode 降順で再採番（首位は WSL の Qwen4-35B-A3B 744.965）
+- **行スキーマ**: `quantum` / `ttft` / `ttftText` を追加。`launcher` / `engineText` / `port` / `raw` を削除。`id` は `${machineKey}:${index}`。`note` は `port <番号>` 除去（「A / port N / B」→「A / B」「・port N」「. port N」の 3 パターン — 1 版目は atom1 の「。port N」4 件と wsl clef の末尾「 /」残存を実測で検出し修正）。`context` は `備考` の `ctx <数値>` から抽出。`os` / `cpu` / `gpu` はリポジトリ `環境` 値、`ram` は www 側表記継続
+- **machines**: `memoryKind` は `VRAM(GB)` の有無で判定（atom1＝統合メモリ・他＝VRAM）。`memoryNote` はリポジトリ注記優先・wb2026 は www 側フォールバック（`maya` 参照の旧文は古いため「実測 VRAM（32GB 中）」へ簡略化）
+- **`BenchDetailModal.jsx`**: `量子化` / `TTFT` 行を追加。「推論エンジン」行は `engine` 使用。「API ポート」行と `row.raw` 折りたたみブロックを削除（孤立した `.bench-modal-raw` CSS ルールも削除）。タイトルフォールバックを `row.machine` に
+- **`LocalLlmBench.jsx`**: lead のみどころを刷新（Qwen4-35B-A3B の decode 744.965 / prefill 14,852.5 T/s 全件首位、basalt 0.7.0 の 2〜3 位、Strata 178.41 が 4 位、hipfire 0.4.8 等 — すべて JSON 実測値）。測定条件欄の「README の」除去。冒頭コメントの「README から生成」→ `LLMBENCHMARK.json`
+- **`data.note` テンプレート**: LLMBENCHMARK.json 由来の文言へ更新（decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準。WSL 機の Strata 系別条件・Clef-Flash 非生成の文は維持）
+- 検証: `json-sanity` / `port-scan`（port 残存 0・note 末尾整頓・decode 降順 OK）+ puppeteer dev サーバー 1440px **ALL PASS**（全 14 行を表セルで JSON 突合 / `nav-sub` と「更新日 2026-12-07」/ ポップアップの `量子化`・`TTFT` 行あり・`API ポート`・raw なし・title / engine / 量子化の値一致 / CTX 降順で先頭 `1M` / 固有名詞・ランチャー名スキャン 0 件 / js errors 0）+ `npm run build` 成功 + `dist` grep **全 0 件**（`Atom2LLM` 2→0・`strataQ3` / `swift40` 等）
+- **未解決・要確認**: ① wsl の Qwen3-VL 行備考に「text は他環境と同一式（~3.5k tok 入力 / 256 tok 出力）」— WSL 機全体が「decode 500 / prefill 約 10,800」と別条件なら測定条件欄・`data.note` の修正要（ユーザー確認待ち）。② 搭載RAM 86（WSL 割当）vs リポジトリ `RAM(GB)` 96（ホスト搭載）。③ `備考` に `bench/2026-12-07*/` 等のリポジトリ相対パスが残る（ローカルパスではないため仕様どおり保持）。④ 公開（publish ブランチへのデプロイ）は未実施
 

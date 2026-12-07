@@ -115,7 +115,7 @@ publish ブランチには以下のファイルのみ存在します:
 
 - メニューは「トップ」〜「会社概要」より間隔を広げ、直下に記事の最新更新日を表示します（`Sidebar.jsx` / `Drawer.jsx` 共通、`.nav-group--spaced` と `.nav-sub`）
 - 記事の追加は、本文を `src/pages/articles/` に置いて `src/data/articles/index.js` の `ARTICLES` に登録するだけ（メニュー側の変更不要）
-- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 3 台（AI TOP ATOM / whitebearatom2 / Whitebear2026）の環境設定リポジトリの README から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 55 環境の一覧。15 列（順位・モデル名・重み名・decode・prefill・コンテキスト長・使用メモリ・機種名・OS・CPU・搭載RAM・推論エンジン・エンジン版・計測日・備考）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元をポップアップします。一覧はブラウザ幅に追従し、社内 IP は公開バンドルに含めません
+- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 3 台（公開名: DGX Spark / Ubuntu / WSL）の環境設定リポジトリの `LLMBENCHMARK.json`（main ブランチ）から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 14 環境の一覧。6 列（順位・モデル名・decode (T/s)・prefill (T/s)・CTX・検証機）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元（TTFT・量子化・投機実行などのリポジトリ原値を含む）をポップアップします。decode / prefill は小数2桁固定表示、CTX は 1024 基準の K/M 表記。一覧はブラウザ幅に追従し、社内 IP・機種名・リポジトリ名・ポート番号は公開バンドルに含めません
 
 ## 背景エフェクト
 

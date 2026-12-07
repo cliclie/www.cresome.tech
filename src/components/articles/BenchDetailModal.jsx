@@ -32,7 +32,7 @@ export default function BenchDetailModal({ row, onClose }) {
   }, []);
 
   const specs = [
-    ['機種名', row.machine],
+    ['検証機', row.machine],
     ['OS', row.os],
     ['CPU', row.cpu],
     ['GPU / メモリ', row.gpu],
@@ -41,16 +41,17 @@ export default function BenchDetailModal({ row, onClose }) {
     ['HuggingFace ID', row.modelId],
     ['重み名', row.weights],
     ['重みサイズ', row.weightSize ? row.weightSize + ' GB' : ''],
+    ['量子化', row.quantum],
     ['decode', row.decodeText],
     ['prefill', row.prefillText],
+    ['TTFT', row.ttftText],
     ['コンテキスト / KV', row.contextText],
     ['使用メモリ', row.memoryText],
-    ['推論エンジン', row.engineText],
+    ['推論エンジン', row.engine],
     ['エンジンバージョン', row.engineVersion],
     ['計測日', row.measuredAt],
     ['備考', row.note],
     ['投機デコード', row.speculative],
-    ['API ポート', row.port],
   ];
 
   return (
@@ -62,7 +63,7 @@ export default function BenchDetailModal({ row, onClose }) {
       onClose={onClose}
     >
         <div className="bench-modal-head">
-          <h3 className="bench-modal-title">{row.model || row.launcher}</h3>
+          <h3 className="bench-modal-title">{row.model || row.machine}</h3>
           <button
             type="button"
             className="bench-modal-close"
@@ -102,22 +103,6 @@ export default function BenchDetailModal({ row, onClose }) {
 
         {row.memoryNote && (
           <p className="bench-modal-note">メモリ: {row.memoryNote}</p>
-        )}
-
-        {row.raw && (
-          <details className="bench-modal-raw">
-            <summary>出典（環境設定リポジトリの原文表記）</summary>
-            <dl className="bench-specs">
-              {Object.entries(row.raw)
-                .filter(([, v]) => v)
-                .map(([k, v]) => (
-                  <div className="bench-spec" key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-            </dl>
-          </details>
         )}
 
         {row.sourceUrl && (

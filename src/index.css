@@ -906,16 +906,8 @@ body {
   line-height: 1.8;
   word-break: auto-phrase;
 }
-.article-sources { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.article-sources a {
-  color: var(--navy);
-  text-decoration: underline;
-  text-decoration-color: rgba(31, 42, 84, 0.25);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-  transition: color 0.3s ease, text-decoration-color 0.3s ease;
-}
-.article-sources a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+/* 検証機リスト（記事の「検証機」行）。旧「出典」行は 2026-12-07 に廃止 */
+.article-meta-list { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .article-note {
   max-width: 900px;
   margin: 18px 0 0;
@@ -950,10 +942,11 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 .bench-table {
-  /* ブラウザ（コンテナ）幅に追従して広がり、必要最小幅（1560px）を切る端末だけ横スクロールする。
-     min-width: max-content にすると列の折返しが効かず、広い画面でも幅が伸びないため数値で下限を与える */
+  /* ブラウザ（コンテナ）幅に追従して広がり、必要最小幅（720px）を切る端末だけ横スクロールする。
+     min-width: max-content にすると列の折返しが効かず、広い画面でも幅が伸びないため数値で下限を与える
+     （2026-12-07 に列を 15 → 6 へ絞ったのに伴い下限も引き下げた。旧値 1560px） */
   width: 100%;
-  min-width: 1560px;
+  min-width: 720px;
   table-layout: auto;
   border-collapse: separate;
   border-spacing: 0;
@@ -1022,38 +1015,22 @@ body {
   max-width: 340px;
   white-space: normal;
 }
-.bench-model-name { display: block; font-weight: 500; line-height: 1.5; }
-.bench-model-id {
+/* モデル名列は HuggingFace ID を1行で表示（modelId の無い行はモデル名にフォールバック）。
+   長い ID は折返しを許容する（旧: モデル名+ID の2行表示 → 2026-12-07 に1行化） */
+.bench-model-cell {
   display: block;
-  font-size: 11px;
-  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.5;
   word-break: break-all;
+  overflow-wrap: anywhere;
 }
-.bench-model-id a {
+.bench-model-link {
   color: inherit;
   text-decoration: underline dotted;
   text-decoration-color: rgba(31, 42, 84, 0.4);
   text-underline-offset: 2px;
 }
-.bench-model-id a:hover { color: var(--accent); }
-.bench-mem-kind { display: block; font-size: 10px; color: var(--faint); }
-.bench-date { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-/* テキスト系列は折返しを許容し、広い画面では横スクロール不要になるよう必要幅を下げる */
-.bench-wrap {
-  white-space: normal;
-  min-width: 92px;
-  line-height: 1.6;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.bench-note { min-width: 140px; }
-.bench-clip {
-  max-width: 240px;
-  white-space: normal;
-  line-height: 1.6;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
+.bench-model-link:hover { color: var(--accent); }
 .bench-hint {
   margin: 12px 0 0;
   font-size: 12px;
@@ -1155,18 +1132,7 @@ body {
   line-height: 1.8;
   color: var(--muted);
 }
-.bench-modal-raw {
-  margin-top: 16px;
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.bench-modal-raw summary {
-  font-size: 12.5px;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  cursor: pointer;
-}
+/* 旧 .bench-modal-raw（出典・原文表記の折りたたみ）は 2026-12-07 の JSON 統一移行で row.raw ごと廃止 */
 .bench-modal-src {
   margin: 16px 0 0;
   font-size: 12px;

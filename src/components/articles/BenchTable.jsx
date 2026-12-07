@@ -11,31 +11,53 @@ import BenchDetailModal from './BenchDetailModal.jsx';
 const COLUMNS = [
   { key: 'rank', label: '順位', kind: 'num', pin: 0, first: 1, width: '58px' },
   { key: 'model', label: 'モデル名', kind: 'text', pin: 1, first: -1, width: '240px' },
-  { key: 'weights', label: '重み名', kind: 'text', first: 1 },
   { key: 'decode', label: 'decode (T/s)', kind: 'num', first: -1 },
   { key: 'prefill', label: 'prefill (T/s)', kind: 'num', first: -1 },
-  { key: 'context', label: 'コンテキスト長', kind: 'num', first: -1 },
-  { key: 'memory', label: '使用メモリ (GB)', kind: 'num', first: -1 },
-  { key: 'machine', label: '機種名', kind: 'text', first: 1, wrap: true },
-  { key: 'os', label: 'OS', kind: 'text', first: 1, wrap: true },
-  { key: 'cpu', label: 'CPU', kind: 'text', first: 1, wrap: true },
-  { key: 'ram', label: '搭載RAM', kind: 'text', first: 1, wrap: true },
-  { key: 'engine', label: '推論エンジン', kind: 'text', first: 1, wrap: true },
-  { key: 'engineVersion', label: 'エンジン版', kind: 'text', first: 1, wrap: true },
-  { key: 'measuredAt', label: '計測日', kind: 'text', first: -1, wrap: true },
-  { key: 'note', label: '備考', kind: 'text', first: 1, wrap: true },
+  { key: 'context', label: 'CTX', kind: 'num', first: -1 },
+  { key: 'machine', label: '検証機', kind: 'text', first: 1 },
 ];
 
 const PIN_OFFSET = ['0px', '58px'];
+
+/** モデル名列の表示値。HuggingFace ID（提供者/モデル名）を優先し、無い行はモデル名にフォールバック */
+const modelLabel = (r) => r.modelId || r.model || '';
+
+/** K / M 換算値の小数末尾を詰める（最大1桁。256 → "256"、976.5625 → "976.6"） */
+const trimCtx = (n) => {
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+};
 
 function isEmpty(v) {
   return v === null || v === undefined || v === '';
 }
 
+/** decode / prefill ほか整数値の表示（桁区切り。右寄せは .bench-num） */
+const num = (v) => (v === null || v === undefined ? '—' : v.toLocaleString('ja-JP'));
+
+/** decode / prefill: 小数点第2位四捨五入（3位丸め）+ 桁区切り・**2桁固定表示**（71.2 → 71.20） */
+const rate = (v) =>
+  v === null || v === undefined
+    ? '—'
+    : (Math.round(v * 100) / 100).toLocaleString('ja-JP', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
+/** CTX: 1024 基準の K / M 表記（262,144 → 256K / 1,048,576 → 1M）。ソートは生の数値で行う */
+const ctx = (v) => {
+  if (v === null || v === undefined) return '—';
+  if (v >= 1048576) return trimCtx(v / 1048576) + 'M';
+  if (v >= 1024) return trimCtx(v / 1024) + 'K';
+  return String(v);
+};
+
 /**
  * 列ソート。値の無い行（未計測・未記載）は昇降順どちらでも常に末尾へ寄せる。
+ * モデル名列は表示値（HF ID → モデル名）で比較する。
  */
 function sortRows(list, col, dir) {
+  const val = (x) => (col.key === 'model' ? modelLabel(x) : x[col.key]);
   const tie = (x, y) => {
     const r = String(x.model ?? '').localeCompare(String(y.model ?? ''), 'ja', {
       numeric: true,
@@ -43,8 +65,8 @@ function sortRows(list, col, dir) {
     return r !== 0 ? r : String(x.id).localeCompare(String(y.id));
   };
   return [...list].sort((x, y) => {
-    const a = x[col.key];
-    const b = y[col.key];
+    const a = val(x);
+    const b = val(y);
     if (isEmpty(a) && isEmpty(b)) return tie(x, y);
     if (isEmpty(a)) return 1;
     if (isEmpty(b)) return -1;
@@ -81,24 +103,16 @@ function BenchTableInner({ bench }) {
     );
   };
 
-  const num = (v) => (v === null || v === undefined ? '—' : v.toLocaleString('ja-JP'));
-
   return (
     <>
-      <BenchTableBody
-        rows={rows}
-        sort={sort}
-        num={num}
-        onSort={onSort}
-        onOpen={setDetail}
-      />
+      <BenchTableBody rows={rows} sort={sort} onSort={onSort} onOpen={setDetail} />
       {detail && <BenchDetailModal row={detail} onClose={() => setDetail(null)} />}
     </>
   );
 }
 
 /** テーブル本体（ヘッダー行と先頭2列を固定する） */
-function BenchTableBody({ rows, sort, num, onSort, onOpen }) {
+function BenchTableBody({ rows, sort, onSort, onOpen }) {
   return (
     <>
       <div className="bench-scroll" role="region" aria-label="ベンチマーク一覧" tabIndex="0">
@@ -153,10 +167,10 @@ function BenchTableBody({ rows, sort, num, onSort, onOpen }) {
               >
                 <td className="bench-td bench-pin bench-pin-0 bench-col-rank">{num(r.rank)}</td>
                 <td className="bench-td bench-pin bench-pin-1 bench-model">
-                  <span className="bench-model-name">{r.model || '—'}</span>
-                  <span className="bench-model-id">
+                  <span className="bench-model-cell">
                     {r.modelId ? (
                       <a
+                        className="bench-model-link"
                         href={'https://huggingface.co/' + r.modelId}
                         target="_blank"
                         rel="noreferrer noopener"
@@ -165,32 +179,18 @@ function BenchTableBody({ rows, sort, num, onSort, onOpen }) {
                         {r.modelId}
                       </a>
                     ) : (
-                      '—'
+                      r.model || '—'
                     )}
                   </span>
                 </td>
-                <td className="bench-td bench-clip" title={r.weights || ''}>
-                  {r.weights || '—'}
-                </td>
                 <td className="bench-td bench-num" title={r.decodeText}>
-                  {num(r.decode)}
+                  {rate(r.decode)}
                 </td>
                 <td className="bench-td bench-num" title={r.prefillText}>
-                  {num(r.prefill)}
+                  {rate(r.prefill)}
                 </td>
-                <td className="bench-td bench-num">{num(r.context)}</td>
-                <td className="bench-td bench-num">
-                  {num(r.memory)}
-                  <span className="bench-mem-kind">{r.memoryKind}</span>
-                </td>
-                <td className="bench-td bench-wrap">{r.machine}</td>
-                <td className="bench-td bench-wrap">{r.os || '—'}</td>
-                <td className="bench-td bench-wrap">{r.cpu || '—'}</td>
-                <td className="bench-td bench-wrap">{r.ram || '—'}</td>
-                <td className="bench-td bench-wrap">{r.engine || '—'}</td>
-                <td className="bench-td bench-wrap">{r.engineVersion || '—'}</td>
-                <td className="bench-td bench-wrap bench-date">{r.measuredAt || ''}</td>
-                <td className="bench-td bench-wrap bench-note">{r.note || ''}</td>
+                <td className="bench-td bench-num">{ctx(r.context)}</td>
+                <td className="bench-td">{r.machine}</td>
               </tr>
             ))}
           </tbody>
@@ -198,7 +198,7 @@ function BenchTableBody({ rows, sort, num, onSort, onOpen }) {
       </div>
       <p className="bench-hint">
         列ヘッダーでソート、行をクリックすると詳細諸元を表示します。「順位」は decode 速度の代表値順です。
-        一覧はブラウザ幅に追従して広がりますが、15 列あるため横幅が約 1600px を下回ると横向きスクロールが表示されます。
+        一覧はブラウザ幅に追従して広がりますが、6 列あるため横幅が約 720px を下回ると横向きスクロールが表示されます。
       </p>
     </>
   );
