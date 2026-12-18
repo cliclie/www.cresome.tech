@@ -9,8 +9,8 @@ export const ARTICLES = [
   {
     id: 'local-llm-benchmark',
     title: 'ローカル環境でローカルLLMをローカルな条件でベンチマーク',
-    date: '2026-12-07',
-    summary: '自社内3台のローカル環境で実測した推論性能の一覧',
+    date: '2026-12-18',
+    summary: '自社内4台のローカル環境で実測した推論性能の一覧',
     Body: LocalLlmBench,
   },
 ];

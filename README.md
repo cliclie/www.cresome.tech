@@ -115,7 +115,7 @@ publish ブランチには以下のファイルのみ存在します:
 
 - メニューは「トップ」〜「会社概要」より間隔を広げ、直下に記事の最新更新日を表示します（`Sidebar.jsx` / `Drawer.jsx` 共通、`.nav-group--spaced` と `.nav-sub`）
 - 記事の追加は、本文を `src/pages/articles/` に置いて `src/data/articles/index.js` の `ARTICLES` に登録するだけ（メニュー側の変更不要）
-- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 3 台（公開名: DGX Spark / Ubuntu / WSL）の環境設定リポジトリの `LLMBENCHMARK.json`（main ブランチ）から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 14 環境の一覧。6 列（順位・モデル名・decode (T/s)・prefill (T/s)・CTX・検証機）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元（TTFT・量子化・投機実行などのリポジトリ原値を含む）をポップアップします。decode / prefill は小数2桁固定表示、CTX は 1024 基準の K/M 表記。一覧はブラウザ幅に追従し、社内 IP・機種名・リポジトリ名・ポート番号は公開バンドルに含めません
+- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 4 台（公開名: DGX Spark / Ubuntu(R9700) / WSL / Ubuntu(RTX5090)）の環境設定リポジトリの `LLMBENCHMARK.json`（main ブランチ）から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 27 環境の一覧。6 列（順位・モデル名・decode (T/s)・prefill (T/s)・CTX・検証機）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元（TTFT・量子化・投機実行などのリポジトリ原値を含む）をポップアップします。decode / prefill は小数2桁固定表示、CTX は 1024 基準の K/M 表記。一覧はブラウザ幅に追従し、社内 IP・機種名・機種キー・リポジトリ名・ランチャー名・ポート番号は生成時に置換して公開バンドルに含めません
 
 ## 背景エフェクト
 
@@ -375,4 +375,13 @@ three.js で読み込める GLB レイヤー群と最短経路を生成します
 
 - **公開（実施済み 2026-11-18）**: `main` へ `1632032` を push（`4174568..1632032`）。`npm run deploy` は vite 8.3.5 でビルド（265 ms、JS 907.46 kB・gzip 247.29 kB / llm-bench 90.17 kB・gzip 17.66 kB / CSS 27.18 kB・gzip 6.32 kB）後に `publish` へ `114a3e7` を push（`assets/index-PanhVfD5.js` → `index-DP9MC_XS.js`、`assets/llm-bench-2TWd-VbB.js` → `llm-bench-DfakerMF.js` へ置換、CSS は `index-DJCmqzru.css` のまま）
   - https://www.cresome.tech/ が `./assets/index-DP9MC_XS.js` を参照し、`index-DP9MC_XS.js` / `index-DJCmqzru.css` / `llm-bench-DfakerMF.js` の 3 点がいずれも 200、旧 `index-PanhVfD5.js` / `llm-bench-2TWd-VbB.js` は 404 を実測。配信された llm-bench チャンク（71,985 B）の内部で `rank` が 55 件（最大 55）・`generatedAt = 2026-11-18`・`atom1:qwen38flashnextgguf` の decode **32.65**（JSON 補正値）と計測日 2026-11-14・`atom1:Muse` の計測日 2026-11-10・「UD3.1 GGUF A/B」備考 3 件を確認、`192.168` は 0 件
+
+### 2026-12-18: ローカルLLMベンチマークのデータ更新（14 → 27 環境・WSL 環境の実機移植）
+
+- **契機**: WSL2（Core Ultra 7 2026 機）で運用していた LLM 環境を実機（Ubuntu 26.04.1 LTS + AMD Ryzen 9 9950X 128GB + RTX 5090 32GB・Gitea `verdandi-llm`）へ移植し、4 台目の `LLMBENCHMARK.json` が公開された。実機は basalt 0.8.0 / Strata 0.2.33 / llama.cpp b13391 / ExLlamaV3 1.7.4 へ更新済みのため、`npm run bench:fetch` を再実行
+- **変更**: `llm-bench.json` が 14 → 27 行（atom1 4→6 / atom2 3 / wb2026 7→9 / verdandi 9）。**WSL 機の測定記録は消さずに残した**（wb2026 の 7 → 9 行はそのまま残存し、実機は別機種として追加）。首位は実機の decode **1,154.9 T/s**（Qwen4-35B-A3B mlfix / basalt 0.8.0）、prefill 首位も実機の **41,680.4 T/s**
+- **検証機呼称の変更**: OS 表記の `Ubuntu` が 3 台で重複するため GPU で書き分け、`Ubuntu` → **`Ubuntu(R9700)`**、実機を **`Ubuntu(RTX5090)`**、WSL 機は **`WSL`** のまま（`MACHINES[].machineShort` / `label` の差し替え + 再生成のみ）
+- **公開バンドルの衛生（生成スクリプトに追加）**: `scrubInternalNames()` を新設し、`verdandi`（社内機種名）・`atom1` / `atom2` / `wb2026`（機種キー）・環境設定リポジトリ名・ランチャー名（`basaltQ4` / `swift40` 等）を備考等の自由記述から文言へ置換。`id` / `machineKey` / `machines[].key` の採番を公開向け短称へ変更（社内キーが JSON に残っていた）。`ENGINE_NAMES` に `Infernix` を追加。`HuggingFace` が文字列「なし」の自建 pack 行は `modelId = null` 化（HF リンクが `https://huggingface.co/なし` になるのを防止）
+- **記事本文**: lead のみどころを 2026-12-18 版に刷新、測定条件欄は機種ごとに測定式が違う旨へ更新（実機は約 3,567 tok 入力 / 256 tok 出力・7 ラウンド × 2 の中央値）、`index.js` の記事を 2026-12-18、`summary` を 4 台に更新
+- **検証**: `npm run build` 成功（JS 906.91 kB・gzip 247.49 kB / llm-bench 79.52 kB・gzip 26.37 kB）。`dist/assets/*.js+css` の固有名詞スキャン（`192.168` / `gitadmin` / `whitebear` / `verdandi` / `atom1` / `atom2` / `wb2026` / `WSL-llm` / `Atom2LLM` / `DGXSparkLLMEnv` / `AI TOP ATOM` / `GIGABYTE` / ランチャー名）= **0 件**。puppeteer（`vite preview`・1440px）で `nav-sub` と「更新日 2026-12-18」、表 27 行、検証機 4 表記、メモリ凡例 4 件、記事 DOM の固有名詞 0 件、**全 27 行**を逐一行クリックしてポップアップ（検証機 / decode / prefill / TTFT / 量子化 / 推論エンジン / 計測日 / 備考 / ctx / 投機）を JSON と突合 → **ALL PASS**（fails 0・js errors 0・`.reveal` opacity 0 が 0 件）
 

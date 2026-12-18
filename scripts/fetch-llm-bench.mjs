@@ -2,14 +2,18 @@
 /**
  * ローカルLLMベンチマーク データ生成スクリプト
  *
- * データソース（自社内の環境設定リポジトリ 3台分。各リポジトリの main ブランチの
+ * データソース（自社内の環境設定リポジトリ 4台分。各リポジトリの main ブランチの
  * LLMBENCHMARK.json が正本。2026-12-07 の JSON 統一移行で README 解析を廃止）:
  *   1. atom1 = DGX Spark（GB10・統合メモリ 128GB）
  *      Gitea  http://192.168.0.101:3000/gitadmin/DGXSparkLLMEnv
- *   2. atom2 = Ubuntu 機（i9-12900KF / AMD Radeon AI PRO R9700・VRAM 32GB）
+ *   2. atom2 = Ubuntu(R9700) 機（i9-12900KF / AMD Radeon AI PRO R9700・VRAM 32GB）
  *      Gitea  http://192.168.0.101:3000/gitadmin/Atom2LLM
  *   3. wb2026 = WSL 機（Core Ultra 7 270K Plus / RTX 5090・WSL2）
  *      Gitea  http://192.168.0.101:3000/gitadmin/WSL-llm
+ *   4. verdandi = Ubuntu(RTX5090) 機（AMD Ryzen9 9950X 128GB / RTX 5090・実機ネイティブ）
+ *      Gitea  http://192.168.0.101:3000/gitadmin/verdandi-llm
+ *      ※ 2026-12-18 に wb2026 の WSL2 環境を実機へ移植した。WSL 機の測定記録は
+ *        そのまま残し（wb2026 を消さない）、実機を 4 台目として追加する。
  *   ※ 旧 GitHub cliclie/Whitebear2026-WSL2 は 2026-11-07 で停止（archived）。
  *     2026-11-08 以降は Gitea の WSL-llm が正本。
  *
@@ -56,8 +60,11 @@ const PUBLISH_SOURCE_URL = false;
 //   label        : 検証機表記 → machines[].label（記事の「検証機」行）
 //   ram          : RAM の表記（www 側の手動運用。リポジトリ `環境` の RAM(GB) は
 //                  機種ごとに定義が違う（atom1 は総量基準の実測・wb2026 はホスト搭載量）ため素直には載せない）
-//   memoryNote   : `環境` に「メモリ使用量の注記」が無い機種（wb2026）のフォールバック。
+//   memoryNote   : `環境` に「メモリ使用量の注記」が無い機種（wb2026 / verdandi）のフォールバック。
 //                  atom1 / atom2 はリポジトリ側の注記を優先する
+//   検証機呼称（2026-12-18）: OS 表記の `Ubuntu` が 3 台で重複するため、GPU で書き分ける
+//                  （atom2 → `Ubuntu(R9700)` / verdandi → `Ubuntu(RTX5090)`）。
+//                  WSL 機は据え置き `WSL`。`rows[].machine`・測定環境・メモリ凡例も短称に追随
 // ============================================================
 const MACHINES = [
   {
@@ -72,8 +79,8 @@ const MACHINES = [
   {
     key: 'atom2',
     machine: 'whitebearatom2（自作 / Radeon AI PRO R9700）',
-    machineShort: 'Ubuntu',
-    label: 'Ubuntu (26.04.1 LTS + Core i9-12900F 32GB + AMD R9700 32GB)',
+    machineShort: 'Ubuntu(R9700)',
+    label: 'Ubuntu(R9700) (26.04.1 LTS + Core i9-12900F 32GB + AMD R9700 32GB)',
     ram: '32GB',
     memoryNote: '',
     sourceUrl: 'http://192.168.0.101:3000/gitadmin/Atom2LLM',
@@ -86,6 +93,15 @@ const MACHINES = [
     ram: '86GB（WSL 割当）',
     memoryNote: '実測 VRAM（32GB 中）',
     sourceUrl: 'http://192.168.0.101:3000/gitadmin/WSL-llm',
+  },
+  {
+    key: 'verdandi',
+    machine: 'verdandi（実機 / RTX 5090・WSL なしのネイティブ起動）',
+    machineShort: 'Ubuntu(RTX5090)',
+    label: 'Ubuntu(RTX5090) (26.04.1 LTS + Ryzen9 9950X 128GB + RTX5090 32GB)',
+    ram: '128GB',
+    memoryNote: '実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）',
+    sourceUrl: 'http://192.168.0.101:3000/gitadmin/verdandi-llm',
   },
 ];
 
@@ -108,6 +124,7 @@ const BENCH_KEYS = [
 
 // 推論エンジン名の候補（複合表記は parseEngine で寄せる）
 //   2026-12-07: LLMBENCHMARK.json 期のエンジン（basalt / hipfire / Hibana）を追加
+//   2026-12-18: DGX Spark 機に Infernix（GB10 フォーク）が加わったため追加
 const ENGINE_NAMES = [
   'vLLM-Radiance',
   'TensorRT-LLM',
@@ -122,6 +139,7 @@ const ENGINE_NAMES = [
   'basalt',
   'hipfire',
   'Hibana',
+  'Infernix',
 ];
 
 // ============================================================
@@ -172,6 +190,7 @@ function parseEngine(text) {
     'basalt',
     'hipfire',
     'Hibana',
+    'Infernix',
   ]) {
     if (!found.includes(name) || labels.includes(name)) continue;
     // 「vLLM-Radiance 1.0.394（vLLM 0.30.0 …）」は同一エンジンの別表記なので vLLM を並べない
@@ -271,15 +290,21 @@ function buildBenchmarkRows(machine, env, entries) {
       .replace(/port\s+\d+/g, '') // 安全網（「。port N」等）
       .replace(/\s{2,}/g, ' ')
       .trim();
-    const modelId =
-      typeof e['HuggingFace'] === 'string' && e['HuggingFace']
-        ? e['HuggingFace'].replace(/^https:\/\/huggingface\.co\//, '')
-        : null;
+    // 2026-12-18: 自建 pack の行は `HuggingFace` が文字列「なし」で入る。
+    // そのまま modelId にすると一覧の HF リンクが https://huggingface.co/なし になるため、
+    // URL 接頭を除いた `提供者/モデル名` 形（英数字・スラッシュ 1 個）だけを採る
+    const hfRaw =
+      typeof e['HuggingFace'] === 'string'
+        ? e['HuggingFace'].trim().replace(/^https?:\/\/huggingface\.co\//, '')
+        : '';
+    const modelId = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(hfRaw) ? hfRaw : null;
     const measuredAt =
       typeof e['計測日'] === 'string' ? e['計測日'].replaceAll('/', '-') : '';
     return {
-      id: `${machine.key}:${i}`,
-      machineKey: machine.key,
+      // 2026-12-18: `id` / `machineKey` は公開バンドルに載る。社内機種キー
+      //（atom1 / atom2 / wb2026 / verdandi）を漏らさないため公開向け短称を採番に使う
+      id: `${machine.machineShort}:${i}`,
+      machineKey: machine.machineShort,
       machine: machine.machineShort,
       model: e['モデル名'] || null,
       modelId,
@@ -341,6 +366,70 @@ function scrubLocalAddr(value) {
   return value;
 }
 
+// ============================================================
+// 公開バンドルの衛生: リポジトリ原文に残る社内固有情報を文言へ置換する
+//   2026-12-18: 実機（verdandi）の `備考` に環境設定スクリプトのディレクトリ名と
+//   社内機種名が入ったため追加。DGX Spark 機の備考には社内キー名 `atom2` への
+//   言及とランチャー名が混在する（ARTICLES.md「公開してはいけない内部固有情報」）。
+//   ※ 置換は長い語から行う（`verdandi-setup` を先に潰さないと `verdandi` が先に消える）
+// ============================================================
+const INTERNAL_NAME_MAP = [
+  // 社内機種名・機種キー
+  ['verdandi-setup', '環境設定スクリプト'],
+  ['verdandi', '実機'],
+  ['WhitebearATOM1', 'DGX Spark 機'],
+  ['whitebearatom2', 'Ubuntu(R9700) 機'],
+  ['Whitebear2026', 'WSL 機'],
+  ['AI TOP ATOM', 'DGX Spark 機'],
+  ['GIGABYTE', 'DGX Spark 機'],
+  ['wb2026', 'WSL 機'],
+  ['atom2', 'Ubuntu(R9700) 機'],
+  ['atom1', 'DGX Spark 機'],
+  // 環境設定リポジトリ名
+  ['DGXSparkLLMEnv', '環境設定リポジトリ'],
+  ['Atom2LLM', '環境設定リポジトリ'],
+  ['WSL-llm', '環境設定リポジトリ'],
+  ['verdandi-llm', '環境設定リポジトリ'],
+  // ランチャー名・社内命名（2026-12-07 に一覧・ポップアップから除去済みの方針を継続）
+  ['qwen38flashnextexl3_4p05', '対照環境'],
+  ['config-swift40.yml', '設定ファイル'],
+  ['swift40', '対照環境'],
+  ['basaltQ4ML', '対照環境'],
+  ['basaltQ4', '対照環境'],
+  ['strataQ3', '対照環境'],
+  ['strataI2', '対照環境'],
+  ['strataK4', '対照環境'],
+  ['strataN4', '対照環境'],
+];
+
+function scrubInternalNames(value) {
+  if (typeof value === 'string') {
+    let out = value;
+    for (const [from, to] of INTERNAL_NAME_MAP) {
+      out = out.split(from).join(to);
+    }
+    return out;
+  }
+  if (Array.isArray(value)) return value.map(scrubInternalNames);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, scrubInternalNames(v)]),
+    );
+  return value;
+}
+
+/** 行の自由記述欄（リポジトリ原文がそのまま入る箇所）だけを置換する。
+ *  `id` / `machineKey` / `machine` は www 側の管理値なので触らない */
+const SCRUB_FIELDS = ['model', 'weights', 'quantum', 'speculative', 'note', 'os', 'cpu', 'gpu'];
+
+function scrubRow(row) {
+  const out = { ...row };
+  for (const k of SCRUB_FIELDS) {
+    if (typeof out[k] === 'string') out[k] = scrubInternalNames(out[k]);
+  }
+  return out;
+}
+
 async function main() {
   const out = argValue('out') ? path.resolve(ROOT, argValue('out')) : DEFAULT_OUT;
 
@@ -371,16 +460,17 @@ async function main() {
   rows.push(...ranked);
 
   // 原文表記（備考など）に LAN 内アドレスが書かれていたので公開前に置換する
-  for (let i = 0; i < rows.length; i++) rows[i] = scrubLocalAddr(rows[i]);
+  // 2026-12-18: 社内機種名・機種キー・リポジトリ名・ランチャー名の置換もここで行う
+  for (let i = 0; i < rows.length; i++) rows[i] = scrubRow(scrubLocalAddr(rows[i]));
 
   const data = {
     generatedAt: localIsoDate(),
     note:
-      '自社内のローカルLLM環境 3台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値（decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準）。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）で、判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
+      '自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 の 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
     machines: machineMeta.map(({ machine, env }) => {
       const { memoryKind, memoryNote } = machineMemoryMeta(machine, env);
       return {
-        key: machine.key,
+        key: machine.machineShort,
         label: machine.label,
         short: machine.machineShort,
         os: env['OS'],
@@ -388,7 +478,7 @@ async function main() {
         gpu: env['GPU'],
         ram: machine.ram,
         memoryKind,
-        memoryNote,
+        memoryNote: scrubInternalNames(memoryNote),
         url: PUBLISH_SOURCE_URL ? machine.sourceUrl : null,
       };
     }),
