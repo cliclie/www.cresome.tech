@@ -289,6 +289,7 @@ function buildBenchmarkRows(machine, env, entries) {
       .replace(/[\/・,、\s]\s*port\s+\d+/g, '') // 「・port N」「）/ port N」等の区切り付き
       .replace(/port\s+\d+/g, '') // 安全網（「。port N」等）
       .replace(/\s*\d{2,5}\/(?:tcp|udp)\b/gi, ' 該当ポート') // 「8098/tcp」等のポート指定
+      .replace(/\b(?:5001|8013|8016|8035|8036|8037|8038|8092|8093|8096|8098)\b/g, '該当ポート') // 備考内の裸のポート番号
       .replace(/\s{2,}/g, ' ')
       .trim();
     // 2026-12-18: 自建 pack の行は `HuggingFace` が文字列「なし」で入る。
