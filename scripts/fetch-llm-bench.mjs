@@ -54,7 +54,7 @@ const PUBLISH_SOURCE_URL = false;
 
 // ============================================================
 // 機種メタ情報（公開向けの呼称は www 側で持つ。ハードの諸元はリポジトリの `環境` が正本）
-//   machine      : 社内用の旧機種名。参考用で出力 JSON には含めない（公開バンドル漏れ防止）
+//   machine      : 社内用の機種名。参考用で出力 JSON には含めない（公開バンドル漏れ防止）
 //   machineShort : 検証機短称 → machines[].short / rows[].machine
 //                  （一覧「検証機」列・記事の測定環境/メモリ凡例・ポップアップ）
 //   label        : 検証機表記 → machines[].label（記事の「検証機」行）
@@ -69,7 +69,7 @@ const PUBLISH_SOURCE_URL = false;
 const MACHINES = [
   {
     key: 'atom1',
-    machine: 'GIGABYTE AI TOP ATOM（WhitebearATOM1）',
+    machine: 'GIGABYTE AI TOP ATOM（Urd）',
     machineShort: 'DGX Spark',
     label: 'DGX Spark (GB10 128GB)',
     ram: '128GB（CPU/GPU 共有）',
@@ -78,7 +78,7 @@ const MACHINES = [
   },
   {
     key: 'atom2',
-    machine: 'whitebearatom2（自作 / Radeon AI PRO R9700）',
+    machine: 'Skuld（自作 / Radeon AI PRO R9700）',
     machineShort: 'Ubuntu(R9700)',
     label: 'Ubuntu(R9700) (26.04.1 LTS + Core i9-12900F 32GB + AMD R9700 32GB)',
     ram: '32GB',
@@ -288,6 +288,7 @@ function buildBenchmarkRows(machine, env, entries) {
       .replace(/\s*\/\s*port\s+\d+\s*\/\s*/g, ' / ') // 「A / port N / B」→「A / B」
       .replace(/[\/・,、\s]\s*port\s+\d+/g, '') // 「・port N」「）/ port N」等の区切り付き
       .replace(/port\s+\d+/g, '') // 安全網（「。port N」等）
+      .replace(/\s*\d{2,5}\/(?:tcp|udp)\b/gi, ' 該当ポート') // 「8098/tcp」等のポート指定
       .replace(/\s{2,}/g, ' ')
       .trim();
     // 2026-12-18: 自建 pack の行は `HuggingFace` が文字列「なし」で入る。
@@ -375,10 +376,15 @@ function scrubLocalAddr(value) {
 // ============================================================
 const INTERNAL_NAME_MAP = [
   // 社内機種名・機種キー
+  // 2026-12-19: whitebearatom1 → Urd / whitebearatom2 → Skuld。
+  // 旧名も残し、過去の備考に混入しても公開しない
   ['verdandi-setup', '環境設定スクリプト'],
   ['verdandi', '実機'],
   ['WhitebearATOM1', 'DGX Spark 機'],
+  ['whitebearatom1', 'DGX Spark 機'],
   ['whitebearatom2', 'Ubuntu(R9700) 機'],
+  ['Urd', 'DGX Spark 機'],
+  ['Skuld', 'Ubuntu(R9700) 機'],
   ['Whitebear2026', 'WSL 機'],
   ['AI TOP ATOM', 'DGX Spark 機'],
   ['GIGABYTE', 'DGX Spark 機'],

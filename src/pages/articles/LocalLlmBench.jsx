@@ -15,19 +15,14 @@ export default function LocalLlmBench() {
         単位 T/s はトークン毎秒（decode = 生成速度、prefill = 入力読み込み速度）です。
       </p>
       <p className="lead">
-        みどころは、今回の更新（2026-12-18）で、WSL2 上で動かしていた RTX 5090 環境を実機
-        （Ubuntu 26.04.1 LTS + AMD Ryzen 9 9950X 128GB + RTX 5090 32GB）へ移植し、一覧を 27 環境に更新したこと。
-        WSL 機の測定記録はそのまま残しています。検証機表記は OS 表記の <code>Ubuntu</code> が 3 台で重複するため、
-        GPU で書き分けて <code>Ubuntu(RTX5090)</code> / <code>Ubuntu(R9700)</code> にしました。
+        みどころは、今回の更新（2026-12-19）で、2 モデルを追加し、実機の basalt を 0.9.0 へ更新して
+        一覧を 29 環境に更新したことです。WSL 機の測定記録はそのまま残しています。
       </p>
       <p className="lead">
-        実機（Ubuntu(RTX5090) 機）では basalt 0.8.0 が Qwen4-35B-A3B の派生を decode 1,154.9 T/s まで引き上げ、全件首位です
-        （WSL 機の 808.1 T/s の 1.43 倍）。prefill 首位も同機の 41,680.4 T/s でした。
-        Strata は 0.2.33 / engine 0.1.83 で decode 268.53 T/s（WSL 機の 0.2.19 時点 178.41 T/s 比 +50%）。
-        WSL 機から続く Qwen4 系は decode 792.6 T/s・743 T/s で 5 位・6 位に残っています。
-        DGX Spark 機は Infernix 系エンジン（FastQ-RHT16）が decode 94.28 T/s（同日ベースライン 42.47 T/s の 2.22 倍）、
-        Qwen4-35B-A3B は ExLlamaV3 1.7.4 採用で decode 83.24 T/s（1.7.0 時点 67.54 T/s から +23%）です。
-        Ubuntu(R9700) 機は vLLM-Radiance 1.0.736 が Qwen3-VL-8B を decode 62.85 T/s（1.0.425 比 +22.3%）まで上げました。
+        実機（Ubuntu(RTX5090) 機）では、Qwen4-35B-A3B の自建 pack が decode 1,186.4 T/s、
+        prefill 41,762.6 T/s で全件首位です。新規の Mistral-5-Nano-Basalt は decode 369.2 T/s、
+        DGX Spark 機に追加した NemoChonk-Nano-95B-A7B-Preview は vLLM フォーク（16916ca8）で
+        decode 62.68 T/s でした。実機の既存 basalt 5 行も 0.9.0 で再測定しています。
       </p>
 
       {bench && (

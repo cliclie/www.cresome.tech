@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18",
+  "generatedAt": "2026-12-19",
   "note": "自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 の 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。",
   "machines": [
     {
@@ -53,31 +53,31 @@
   ],
   "rows": [
     {
-      "id": "Ubuntu(RTX5090):7",
+      "id": "Ubuntu(RTX5090):6",
       "machineKey": "Ubuntu(RTX5090)",
       "machine": "Ubuntu(RTX5090)",
-      "model": "pierpaolo/Qwen4-35B-A3B-NVFP4-mlfix-Basalt",
-      "modelId": "pierpaolo/Qwen4-35B-A3B-NVFP4-mlfix-Basalt",
-      "weights": "Qwen4-35B-A3B-NVFP4-mlfix-v3.2.basalt",
-      "quantum": "NVFP4（Multilingual-Fix LoRA v3.2 を head_i8 に焼き込み・int8 dense/head・FP8 hyper-conn・IQ4_NL n-gram 10.7GiB）/ KV int8",
-      "weightSize": 34.4,
-      "decode": 1154.9,
-      "decodeText": "1154.9 T/s",
-      "prefill": 37356.4,
-      "prefillText": "37356.4 T/s",
-      "ttft": 0.094,
-      "ttftText": "0.094 秒",
-      "context": null,
-      "contextText": "—",
+      "model": "cresome/Qwen4-35B-A3B-ja-clean",
+      "modelId": null,
+      "weights": "Qwen4-35B-A3B-ja-clean-NVFP4.basalt",
+      "quantum": "NVFP4/ KV int8",
+      "weightSize": 34.38,
+      "decode": 1186.4,
+      "decodeText": "1186.4 T/s",
+      "prefill": 41762.6,
+      "prefillText": "41762.6 T/s",
+      "ttft": 0.09,
+      "ttftText": "0.09 秒",
+      "context": 1048576,
+      "contextText": "1,048,576",
       "memoryKind": "VRAM",
       "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
-      "memory": 22.55,
-      "memoryText": "22.55 GB",
+      "memory": 21.11,
+      "memoryText": "21.11 GB",
       "engine": "basalt",
-      "engineVersion": "0.8.0",
-      "speculative": "DFlash 2 block drafter（spec=8・受理 96.8%・draft_len 4.80-6.49）",
-      "measuredAt": "2026-12-17",
-      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 品質目的の別 pack（LPFchan Multilingual-Fix LoRA を lm_head に焼き込んだ v3.2）。速度は 対照環境 とノイズ内（decode 中央値 1154.9・範囲 1018.8–1250.6 / prefill 37356.4 / TTFT 0.094 s）。worker 指定なし（auto 委譲）・--ple-io ram。 を 対照環境 と共有。日本語品質 6 ケース・再現手順は basalt-kit/bench/2026-12-08-qwen4-mlfix/REPORT.md。メモリ 22.55 は /metrics の hardware.gpus.mem_used（GiB・bench 直後の取得値）。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：A/B 対象外としてスモークのみ PASS（loaded 30.3GiB 9.9s・推論 finish: stop / content: 東京 正答・unload で VRAM 18 MiB 復帰）。上の prefill/decode/TTFT・メモリは 0.7.2 時点（2026-12-10 実測）の値をそのまま維持表記。全実測: docs/update-survey-20261217.md §3-4",
+      "engineVersion": "0.9.0",
+      "speculative": "DFlash 2 block drafter（受理 98.8%・draft_len 中央値 5.71）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 現行 pack（自建の Qwen4-35B-A3B-ja-clean NVFP4・34.38 GB・SHA-256 97a4dc76…1d1a25ca）。--ple-io ram のみ（worker 指定なし＝当機の auto に委譲）。/metrics の hardware.gpus.mem_used（GiB）がメモリ 21.11。native ctx 1,048,576 / KV int8 / max-running 2 （対照環境 と共有・同時に 1 つ）。Qwen4 系は bench が ±25% 揺れる（今回の 14 samples でも prefill 30954.0〜37668.6 T/s）ので絶対値の増減率は主張に使わない。decode 中央値 1120.1（範囲 957.0–1232.8）/ TTFT 0.094 s。 2026-12-17 更新（basalt 0.7.2 → 0.8.0・A/B 主対象）：srvbench.sh 7 8096（サーバー側 /metrics・本測 n=7＋ウォームアップ除外）を同一セッションで current を 0.7.2 ↔ 0.8.0 に切替えた A-B-B-A ＋ 0.8.0 側 2 巡追加（n=3 / n=4）。0.7.2 = prefill 39,390.2 / decode 1,122.0 / TTFT 0.090 / 21.11 GiB（12-17 ベースラインと一致）に対し 0.8.0 = prefill +5.81% / decode −5.29%（−10% ゲート内）・VRAM 21.13 GiB・expert_slots 10,240 全 resident 維持。受理率 0.9655 → 0.9457 は 0.8.0 で Qwen4 の MTP draft vocab が 24,000 に変更されたことと整合（安定後の draft_len は 5.71 で不変）。狙った prompt lookup +25.2%（上流 5090・全 expert resident・copy-heavy）は本機では未再現。初回ラウンドだけ mem_used 22.41 GiB・decode 960.4 の過渡（2 ラウンド目で沈静化）。全実測: docs/update-survey-20261217.md §3-3 2026-12-19 更新（basalt 0.8.0 → 0.9.0）：srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。上記の速度・メモリ・投機実行はこの実測。起動・chat・停止もPASS。生データ: basalt-kit/bench/2026-12-19/（q4090）。",
       "os": "Ubuntu 26.04.1 LTS",
       "cpu": "AMD Ryzen9 9950X",
       "ram": "128GB",
@@ -94,23 +94,23 @@
       "weights": "Qwen4-35B-A3B-Tegiwa-JA-uncensored-NVFP4.basalt",
       "quantum": "NVFP4（experts GPTQ・int8 dense/head・FP8 hyper-conn・IQ4_NL n-gram 10.7GiB・DFlash 2 と自モデルで再学習した MTP を同梱）/ KV int8",
       "weightSize": 34.4,
-      "decode": 1125.4,
-      "decodeText": "1125.4 T/s",
-      "prefill": 37655.1,
-      "prefillText": "37655.1 T/s",
-      "ttft": 0.094,
-      "ttftText": "0.094 秒",
+      "decode": 1125.2,
+      "decodeText": "1125.2 T/s",
+      "prefill": 41721.3,
+      "prefillText": "41721.3 T/s",
+      "ttft": 0.09,
+      "ttftText": "0.09 秒",
       "context": 1048576,
       "contextText": "1,048,576",
       "memoryKind": "VRAM",
       "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
-      "memory": 21.12,
-      "memoryText": "21.12 GB",
+      "memory": 21.11,
+      "memoryText": "21.11 GB",
       "engine": "basalt",
-      "engineVersion": "0.8.0",
-      "speculative": "DFlash 2 block drafter（spec=8・受理 89.2%・draft_len 中央値 5.52）",
-      "measuredAt": "2026-12-18",
-      "note": "2026-12-18 実測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance / カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし。basalt-kit/start-q4teg.sh（--ple-io ram のみ・worker 指定なし＝auto）。範囲 prefill 29,806.9〜37,746.6 / decode 1,054.7〜1,194.6・Qwen4 系は ±25% 揺れるので絶対値の増減率は主張に使わない。メモリ 21.12 は /metrics の hardware.gpus.mem_used（GiB・bench 直後）、peak 22.38 GiB、expert_slots 10,240 全 resident、loaded 30.6GiB（cuda0 19.1 / ram 0.5 / n-gram 10.7）・ctx 1,048,576・slots 2（対照環境 / 対照環境 と共有・同時に 1 つ）。 位置づけ: 2026-12-18 に 対照環境 の重みを置き換える目的で導入したが、自建の ja-clean pack は削除せず 3 番目の併存モードにしている（対照環境 は従来どおり ja-clean のまま）。Qwen4-35B-A3B → 層 4〜35 の拒否方向除去（L4-35）→ LoRA 追加学習（Tegiwa-JA）を basalt v0.7.1 の標準 5 ステップで NVFP4 したもの（Apache-2.0・gated なし・34,384,266,386 B / SHA-256 950e0812c09a2a03e2de41764d1f0f9906637d325cdeb74ded6db9e8131570f1 を HF の lfs oid と実測一致）。作者公称は日本語応答の外国語混入 78.7%→16.8%（97 問）・思考トークン中央値 約 4 割減・無検閲（HarmBench 240 問中 173 が応答／元モデル 7）で、BigCodeBench-Hard / IFEval / HLE のスコアは元モデルと差なし（各 1 回）。速度は 対照環境（12-17: 37,116.4 / 1,109.3 / 0.096 / 21.11）とノイズ内で同等。 --drafter mtp は本機では不利（作者公称 +19〜28% は basalt v0.7.1 の測定）。同一プロンプト 414 tok・temp 0・思考 off で 2〜3 本ずつ実測: DFlash 2（既定）1,165.3 / 1,146.4 T/s（受理 343/427・346/402） 対 mtp 937.8 / 939.8 / 935.9 T/s（受理 334/377〜378）＝約 −19%。0.8.0 が Qwen4 の MTP draft vocab を 24,000 変えて受理率が下がった（docs/update-survey-20261217.md §3-3）のと整合するため、既定は DFlash 2 のまま（start-q4teg.sh は --drafter を渡さない）。上の受理率 89.2% は metrics が保持する直近 12 req（1,277/1,431）から算出。全実測: bench/2026-12-18-q4teg/（collect_q4teg.py で集計）と basalt-kit/README.md §Tegiwa-JA uncensored 版。未実施: 外国語混入の mlcheck.py 比較・日本語品質 6 ケース比較。 ⚠ 無検閲モデルを server.host=0.0.0.0・無認証で LAN 公開する（FW Basalt-8096 は /24 限定）。常時運用は 対照環境、必要時のみ 対照環境Teg を推奨。",
+      "engineVersion": "0.9.0",
+      "speculative": "DFlash 2 block drafter（受理 91.4%・draft_len 中央値 5.58）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-18 実測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance / カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし。basalt-kit/start-q4teg.sh（--ple-io ram のみ・worker 指定なし＝auto）。範囲 prefill 29,806.9〜37,746.6 / decode 1,054.7〜1,194.6・Qwen4 系は ±25% 揺れるので絶対値の増減率は主張に使わない。メモリ 21.12 は /metrics の hardware.gpus.mem_used（GiB・bench 直後）、peak 22.38 GiB、expert_slots 10,240 全 resident、loaded 30.6GiB（cuda0 19.1 / ram 0.5 / n-gram 10.7）・ctx 1,048,576・slots 2（対照環境 / 対照環境 と共有・同時に 1 つ）。 位置づけ: 2026-12-18 に 対照環境 の重みを置き換える目的で導入したが、自建の ja-clean pack は削除せず 3 番目の併存モードにしている（対照環境 は従来どおり ja-clean のまま）。Qwen4-35B-A3B → 層 4〜35 の拒否方向除去（L4-35）→ LoRA 追加学習（Tegiwa-JA）を basalt v0.7.1 の標準 5 ステップで NVFP4 したもの（Apache-2.0・gated なし・34,384,266,386 B / SHA-256 950e0812c09a2a03e2de41764d1f0f9906637d325cdeb74ded6db9e8131570f1 を HF の lfs oid と実測一致）。作者公称は日本語応答の外国語混入 78.7%→16.8%（97 問）・思考トークン中央値 約 4 割減・無検閲（HarmBench 240 問中 173 が応答／元モデル 7）で、BigCodeBench-Hard / IFEval / HLE のスコアは元モデルと差なし（各 1 回）。速度は 対照環境（12-17: 37,116.4 / 1,109.3 / 0.096 / 21.11）とノイズ内で同等。 --drafter mtp は本機では不利（作者公称 +19〜28% は basalt v0.7.1 の測定）。同一プロンプト 414 tok・temp 0・思考 off で 2〜3 本ずつ実測: DFlash 2（既定）1,165.3 / 1,146.4 T/s（受理 343/427・346/402） 対 mtp 937.8 / 939.8 / 935.9 T/s（受理 334/377〜378）＝約 −19%。0.8.0 が Qwen4 の MTP draft vocab を 24,000 変えて受理率が下がった（docs/update-survey-20261217.md §3-3）のと整合するため、既定は DFlash 2 のまま（start-q4teg.sh は --drafter を渡さない）。上の受理率 89.2% は metrics が保持する直近 12 req（1,277/1,431）から算出。全実測: bench/2026-12-18-q4teg/（collect_q4teg.py で集計）と basalt-kit/README.md §Tegiwa-JA uncensored 版。未実施: 外国語混入の mlcheck.py 比較・日本語品質 6 ケース比較。 ⚠ 無検閲モデルを server.host=0.0.0.0・無認証で LAN 公開する（FW Basalt-8096 は /24 限定）。常時運用は 対照環境、必要時のみ 対照環境Teg を推奨。 2026-12-19 更新（basalt 0.8.0 → 0.9.0）：srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。上記の速度・メモリ・投機実行はこの実測。起動・chat・停止もPASS。生データ: basalt-kit/bench/2026-12-19/（q4teg090）。",
       "os": "Ubuntu 26.04.1 LTS",
       "cpu": "AMD Ryzen9 9950X",
       "ram": "128GB",
@@ -119,31 +119,31 @@
       "rank": 2
     },
     {
-      "id": "Ubuntu(RTX5090):6",
+      "id": "Ubuntu(RTX5090):7",
       "machineKey": "Ubuntu(RTX5090)",
       "machine": "Ubuntu(RTX5090)",
-      "model": "cresome/Qwen4-35B-A3B-ja-clean",
-      "modelId": null,
-      "weights": "Qwen4-35B-A3B-ja-clean-NVFP4.basalt",
-      "quantum": "NVFP4/ KV int8",
-      "weightSize": 34.38,
-      "decode": 1062.6,
-      "decodeText": "1062.6 T/s",
-      "prefill": 41680.4,
-      "prefillText": "41680.4 T/s",
+      "model": "pierpaolo/Qwen4-35B-A3B-NVFP4-mlfix-Basalt",
+      "modelId": "pierpaolo/Qwen4-35B-A3B-NVFP4-mlfix-Basalt",
+      "weights": "Qwen4-35B-A3B-NVFP4-mlfix-v3.2.basalt",
+      "quantum": "NVFP4（Multilingual-Fix LoRA v3.2 を head_i8 に焼き込み・int8 dense/head・FP8 hyper-conn・IQ4_NL n-gram 10.7GiB）/ KV int8",
+      "weightSize": 34.4,
+      "decode": 1113.2,
+      "decodeText": "1113.2 T/s",
+      "prefill": 41734,
+      "prefillText": "41734 T/s",
       "ttft": 0.09,
       "ttftText": "0.09 秒",
-      "context": 1048576,
-      "contextText": "1,048,576",
+      "context": null,
+      "contextText": "—",
       "memoryKind": "VRAM",
       "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
-      "memory": 21.13,
-      "memoryText": "21.13 GB",
+      "memory": 21.11,
+      "memoryText": "21.11 GB",
       "engine": "basalt",
-      "engineVersion": "0.8.0",
-      "speculative": "DFlash 2 block drafter",
-      "measuredAt": "2026-12-17",
-      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 現行 pack（自建の Qwen4-35B-A3B-ja-clean NVFP4・34.38 GB・SHA-256 97a4dc76…1d1a25ca）。--ple-io ram のみ（worker 指定なし＝当機の auto に委譲）。/metrics の hardware.gpus.mem_used（GiB）がメモリ 21.11。native ctx 1,048,576 / KV int8 / max-running 2 （対照環境 と共有・同時に 1 つ）。Qwen4 系は bench が ±25% 揺れる（今回の 14 samples でも prefill 30954.0〜37668.6 T/s）ので絶対値の増減率は主張に使わない。decode 中央値 1120.1（範囲 957.0–1232.8）/ TTFT 0.094 s。 2026-12-17 更新（basalt 0.7.2 → 0.8.0・A/B 主対象）：srvbench.sh 7 8096（サーバー側 /metrics・本測 n=7＋ウォームアップ除外）を同一セッションで current を 0.7.2 ↔ 0.8.0 に切替えた A-B-B-A ＋ 0.8.0 側 2 巡追加（n=3 / n=4）。0.7.2 = prefill 39,390.2 / decode 1,122.0 / TTFT 0.090 / 21.11 GiB（12-17 ベースラインと一致）に対し 0.8.0 = prefill +5.81% / decode −5.29%（−10% ゲート内）・VRAM 21.13 GiB・expert_slots 10,240 全 resident 維持。受理率 0.9655 → 0.9457 は 0.8.0 で Qwen4 の MTP draft vocab が 24,000 に変更されたことと整合（安定後の draft_len は 5.71 で不変）。狙った prompt lookup +25.2%（上流 5090・全 expert resident・copy-heavy）は本機では未再現。初回ラウンドだけ mem_used 22.41 GiB・decode 960.4 の過渡（2 ラウンド目で沈静化）。全実測: docs/update-survey-20261217.md §3-3",
+      "engineVersion": "0.9.0",
+      "speculative": "DFlash 2 block drafter（受理 95.3%・draft_len 中央値 5.45）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 品質目的の別 pack（LPFchan Multilingual-Fix LoRA を lm_head に焼き込んだ v3.2）。速度は 対照環境 とノイズ内（decode 中央値 1154.9・範囲 1018.8–1250.6 / prefill 37356.4 / TTFT 0.094 s）。worker 指定なし（auto 委譲）・--ple-io ram。 を 対照環境 と共有。日本語品質 6 ケース・再現手順は basalt-kit/bench/2026-12-08-qwen4-mlfix/REPORT.md。メモリ 22.55 は /metrics の hardware.gpus.mem_used（GiB・bench 直後の取得値）。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：A/B 対象外としてスモークのみ PASS（loaded 30.3GiB 9.9s・推論 finish: stop / content: 東京 正答・unload で VRAM 18 MiB 復帰）。上の prefill/decode/TTFT・メモリは 0.7.2 時点（2026-12-10 実測）の値をそのまま維持表記。全実測: docs/update-survey-20261217.md §3-4 2026-12-19 更新（basalt 0.8.0 → 0.9.0）：srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。上記の速度・メモリ・投機実行はこの実測。起動・chat・停止もPASS。生データ: basalt-kit/bench/2026-12-19/（q4ml090）。",
       "os": "Ubuntu 26.04.1 LTS",
       "cpu": "AMD Ryzen9 9950X",
       "ram": "128GB",
@@ -259,23 +259,23 @@
       "weights": "Qwen3.8-FN-UD-IQ3_XXS.basalt",
       "quantum": "UD-IQ3_XXS（3.06bpw・重要度ベース再配分）/ KV int8",
       "weightSize": 87.6,
-      "decode": 452.2,
-      "decodeText": "452.2 T/s",
-      "prefill": 6178.6,
-      "prefillText": "6178.6 T/s",
-      "ttft": 0.57,
-      "ttftText": "0.57 秒",
+      "decode": 432.6,
+      "decodeText": "432.6 T/s",
+      "prefill": 6500.6,
+      "prefillText": "6500.6 T/s",
+      "ttft": 0.55,
+      "ttftText": "0.55 秒",
       "context": 262144,
       "contextText": "262,144",
       "memoryKind": "VRAM",
       "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
-      "memory": 29.71,
-      "memoryText": "29.71 GB",
+      "memory": 29.78,
+      "memoryText": "29.78 GB",
       "engine": "basalt",
-      "engineVersion": "0.8.0",
-      "speculative": "内蔵 MTP drafter（spec=8・受理 86.1%・draft_len 3.17-4.10）",
-      "measuredAt": "2026-12-17",
-      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 --pool-workers 指定なし（エンジン auto が pool-affinity=auto pool=15 を出す＝当機の物理 16 − host 1。旧 WSL2 機で hybrid 未露出による pool=23 を是正した 15 とは同一式の帰結として一致するため固定値は冗長になり撤去。auto 441.3 / 453.2、15 固定 434.2 / 469.3、31 固定 426.4 / 440.9 T/s → basalt-kit/bench/2026-12-17-amd/）。--ple-io ram は維持（PLE 表 26.8 GiB の RAM 常駐＝ディスク IO 対策）。旧備考の「AVX-512 非搭載 CPU で expert kernel は AVX-2 動作」は旧機の記述で、当機は AVX-512 搭載。メモリ 29.78 は /metrics の hardware.gpus.mem_used（GiB・pcie_gen 5 / pcie_width 16）。ctx 262,144 / KV int8 / max-running 1 / expert cache — slot。範囲 decode 435.6–480.7 / prefill 6096.5–6235.0 / TTFT 0.57 s。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：pack 87.6 GB のロードが重く A/B 対象外としてスモークのみ PASS（loaded 78.5GiB 21.3s cuda0=27.9GiB ram=23.8GiB n-gram table=26.8GiB・used 30,426 MiB＝29.71 GiB・推論 content: 東京 正答・unload で VRAM 18 MiB 復帰）。上の prefill/decode/TTFT は 0.7.2 時点（2026-12-17 実機）の値をそのまま維持表記。PLE table lock incomplete (mlock failed) は出ず（当機 ulimit -l は unlimited）。全実測: docs/update-survey-20261217.md §3-4 2026-12-17 深度プロファイル（T3・混入除去後のクリーン 3 ラウンドが正本）：上の decode 452.2 T/s は短文（3.5K tok）基準。コールド長文では 96K = 395.4 T/s（−12.6%）／128K = 362.5（−19.8%）／200K = 344.6（−23.8%）へ低下する。cold prefill は深度非依存で ~11,760–11,890 new-token/s（TTFT は深度に比例：8.07 / 10.74 / 16.87 s）。★ 当初測定の「200K −30.0%」は、longpp.py の編集残骸（旧 main() の重複定義）による混入で低下幅を過大評価していた。除去後に採り直した数値へ訂正済み（basalt-kit/bench/2026-12-17-fn-depth/）。docs/update-survey-20261217.md §8-3",
+      "engineVersion": "0.9.0",
+      "speculative": "内蔵 MTP drafter（受理 87.7%・draft_len 中央値 3.55）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 --pool-workers 指定なし（エンジン auto が pool-affinity=auto pool=15 を出す＝当機の物理 16 − host 1。旧 WSL2 機で hybrid 未露出による pool=23 を是正した 15 とは同一式の帰結として一致するため固定値は冗長になり撤去。auto 441.3 / 453.2、15 固定 434.2 / 469.3、31 固定 426.4 / 440.9 T/s → basalt-kit/bench/2026-12-17-amd/）。--ple-io ram は維持（PLE 表 26.8 GiB の RAM 常駐＝ディスク IO 対策）。旧備考の「AVX-512 非搭載 CPU で expert kernel は AVX-2 動作」は旧機の記述で、当機は AVX-512 搭載。メモリ 29.78 は /metrics の hardware.gpus.mem_used（GiB・pcie_gen 5 / pcie_width 16）。ctx 262,144 / KV int8 / max-running 1 / expert cache — slot。範囲 decode 435.6–480.7 / prefill 6096.5–6235.0 / TTFT 0.57 s。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：pack 87.6 GB のロードが重く A/B 対象外としてスモークのみ PASS（loaded 78.5GiB 21.3s cuda0=27.9GiB ram=23.8GiB n-gram table=26.8GiB・used 30,426 MiB＝29.71 GiB・推論 content: 東京 正答・unload で VRAM 18 MiB 復帰）。上の prefill/decode/TTFT は 0.7.2 時点（2026-12-17 実機）の値をそのまま維持表記。PLE table lock incomplete (mlock failed) は出ず（当機 ulimit -l は unlimited）。全実測: docs/update-survey-20261217.md §3-4 2026-12-17 深度プロファイル（T3・混入除去後のクリーン 3 ラウンドが正本）：上の decode 452.2 T/s は短文（3.5K tok）基準。コールド長文では 96K = 395.4 T/s（−12.6%）／128K = 362.5（−19.8%）／200K = 344.6（−23.8%）へ低下する。cold prefill は深度非依存で ~11,760–11,890 new-token/s（TTFT は深度に比例：8.07 / 10.74 / 16.87 s）。★ 当初測定の「200K −30.0%」は、longpp.py の編集残骸（旧 main() の重複定義）による混入で低下幅を過大評価していた。除去後に採り直した数値へ訂正済み（basalt-kit/bench/2026-12-17-fn-depth/）。docs/update-survey-20261217.md §8-3 2026-12-19 更新（basalt 0.8.0 → 0.9.0）：srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。上記の速度・メモリ・投機実行はこの実測。起動・chat・停止もPASS。生データ: basalt-kit/bench/2026-12-19/（fn090）。",
       "os": "Ubuntu 26.04.1 LTS",
       "cpu": "AMD Ryzen9 9950X",
       "ram": "128GB",
@@ -284,31 +284,31 @@
       "rank": 7
     },
     {
-      "id": "Ubuntu(RTX5090):4",
+      "id": "Ubuntu(RTX5090):9",
       "machineKey": "Ubuntu(RTX5090)",
       "machine": "Ubuntu(RTX5090)",
-      "model": "jesdga/Qwen3.8-27B-Basalt",
-      "modelId": "jesdga/Qwen3.8-27B-Basalt",
-      "weights": "Qwen3.8-27B-QUASAR-NVFP4.basalt",
-      "quantum": "QUASAR-NVFP4（重み 16.0GiB がオンカード）/ KV nvfp4",
-      "weightSize": 21.15,
-      "decode": 349.6,
-      "decodeText": "349.6 T/s",
-      "prefill": 16472.7,
-      "prefillText": "16472.7 T/s",
-      "ttft": 0.22,
-      "ttftText": "0.22 秒",
-      "context": 262144,
-      "contextText": "262,144",
+      "model": "jesdga/Mistral-5-Nano-Basalt",
+      "modelId": "jesdga/Mistral-5-Nano-Basalt",
+      "weights": "Mistral-5-Nano-Preview-MXFP4.basalt",
+      "quantum": "MXFP4（experts） / MXFP8（dense/head） / KV int8",
+      "weightSize": 59.21,
+      "decode": 369.2,
+      "decodeText": "369.2 T/s",
+      "prefill": 6183.2,
+      "prefillText": "6183.2 T/s",
+      "ttft": 0.57,
+      "ttftText": "0.57 秒",
+      "context": 1048576,
+      "contextText": "1,048,576",
       "memoryKind": "VRAM",
       "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
-      "memory": 20.53,
-      "memoryText": "20.53 GB",
+      "memory": 23.38,
+      "memoryText": "23.38 GB",
       "engine": "basalt",
-      "engineVersion": "0.8.0",
-      "speculative": "DFlash 2 block drafter（spec=16・受理 65.1%・draft_len 4.18-6.10）",
-      "measuredAt": "2026-12-17",
-      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 worker 指定なし（元々なし）。0.7.2 / kv nvfp4 / max-running: 2 は移行前後で同一。メモリ 20.51 は /metrics の hardware.gpus.mem_used（GiB）。旧 WSL2 機（2026-12-10・rounds=5×4 pooling）の 14,519 / 277.7 / 0.262 に対し実機は prefill 15683.0 / decode 351.6 / TTFT 0.226 s（範囲 decode 308.6–449.4・prefill 15345.7–15789.7）。ctx 262,144 / DFlash 2 block drafter（spec=16）。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：srvbench.sh 7 による paired A/B（0.7.2 = prefill 16,490.5 / decode 317.55 / TTFT 0.220 / 20.51 GiB）で decode +10.08%・prefill −0.11%・TTFT ±0・VRAM +0.08%。受理率 0.6432 → 0.6434（不変）。全実測: docs/update-survey-20261217.md §3-4",
+      "engineVersion": "0.9.0",
+      "speculative": "内蔵 MTP（spec=4・受理 91.7%・draft_len 中央値 2.77）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-19 実機（Ubuntu 26.04.1・Ryzen 9 9950X・RTX 5090 32GB・LAN公開）。jesdga/Mistral-5-Nano-Basalt の自己完結型 pack（59,214,119,810 B＝59.21 GB／55.15 GiB、SHA-256 a4112e8130f4ac34979a4e3b41ef93327786e5cb85a8ccc64d8a25a653fcc200）。現行設定: ctx 1048576・max-running 1・vision dynamic・MTP spec=4。1M実測: srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。prefill 6,183.2 / decode 369.2 tok/s・TTFT 0.570 s・メモリ 23.38 GiB・MTP受理率 91.7%で、上記の速度・メモリ・投機実行はこの1M設定の実測です。32K保存記録: prefill 6,493.4 / decode 403.2 / TTFT 0.550 / メモリ 29.54 GiB・MTP受理率 84.7%・draft_len 中央値 2.77。32Kの生データ: basalt-kit/bench/2026-12-19/（mistral090）。1Mの生データ: basalt-kit/bench/2026-12-19-mistral-1m/（mistral1m）。モデルは常にthinkingするため、ほかのモデルと速度を直接比較しない。LANは Ubuntu実機の UFW で LAN 限定 から 該当ポート を許可。ライセンスは Mistral 5 Ecosystem Open-Weight License（商用条件あり）。",
       "os": "Ubuntu 26.04.1 LTS",
       "cpu": "AMD Ryzen9 9950X",
       "ram": "128GB",
@@ -350,6 +350,39 @@
       "rank": 9
     },
     {
+      "id": "Ubuntu(RTX5090):4",
+      "machineKey": "Ubuntu(RTX5090)",
+      "machine": "Ubuntu(RTX5090)",
+      "model": "jesdga/Qwen3.8-27B-Basalt",
+      "modelId": "jesdga/Qwen3.8-27B-Basalt",
+      "weights": "Qwen3.8-27B-QUASAR-NVFP4.basalt",
+      "quantum": "QUASAR-NVFP4（重み 16.0GiB がオンカード）/ KV nvfp4",
+      "weightSize": 21.15,
+      "decode": 325.8,
+      "decodeText": "325.8 T/s",
+      "prefill": 16624,
+      "prefillText": "16624 T/s",
+      "ttft": 0.23,
+      "ttftText": "0.23 秒",
+      "context": 262144,
+      "contextText": "262,144",
+      "memoryKind": "VRAM",
+      "memoryNote": "実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）",
+      "memory": 20.54,
+      "memoryText": "20.54 GB",
+      "engine": "basalt",
+      "engineVersion": "0.9.0",
+      "speculative": "DFlash 2 block drafter（spec=16・受理 63.1%・draft_len 中央値 4.67）",
+      "measuredAt": "2026-12-19",
+      "note": "2026-12-17 実機再測（AMD Ryzen 9 9950X・16C/32T・AVX-512 搭載 / RTX 5090 32GB を PCIe 5.0 x16＝pcie_gen 5 / pcie_width 16 / Ubuntu 26.04.1 LTS を WSL なしのネイティブ起動 / RAM 128 GB / EPP+governor performance（power-profiles-daemon の performance プロファイル）/ カーネル iommu=pt）。式は全モード統一で bench_basalt.py（~3,567 tok 入力 / 256 tok 出力・temp 0・rounds 7 × 2 ラウンド、各回のウォームアップ 1 件を除外した 14 samples の中央値）。CPU 数制御・アフィニティ制限なし（taskset / numactl / OMP_NUM_THREADS 不使用）。 worker 指定なし（元々なし）。0.7.2 / kv nvfp4 / max-running: 2 は移行前後で同一。メモリ 20.51 は /metrics の hardware.gpus.mem_used（GiB）。旧 WSL2 機（2026-12-10・rounds=5×4 pooling）の 14,519 / 277.7 / 0.262 に対し実機は prefill 15683.0 / decode 351.6 / TTFT 0.226 s（範囲 decode 308.6–449.4・prefill 15345.7–15789.7）。ctx 262,144 / DFlash 2 block drafter（spec=16）。 2026-12-17 更新（basalt 0.7.2 → 0.8.0）：srvbench.sh 7 による paired A/B（0.7.2 = prefill 16,490.5 / decode 317.55 / TTFT 0.220 / 20.51 GiB）で decode +10.08%・prefill −0.11%・TTFT ±0・VRAM +0.08%。受理率 0.6432 → 0.6434（不変）。全実測: docs/update-survey-20261217.md §3-4 2026-12-19 更新（basalt 0.8.0 → 0.9.0）：srvbench.sh 7 / bench_basalt.py（約3.5K tok入力・256 tok出力・temp 0・ウォームアップ1件除外の7 samples中央値）。上記の速度・メモリ・投機実行はこの実測。起動・chat・停止もPASS。生データ: basalt-kit/bench/2026-12-19/（27b090）。",
+      "os": "Ubuntu 26.04.1 LTS",
+      "cpu": "AMD Ryzen9 9950X",
+      "ram": "128GB",
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "sourceUrl": null,
+      "rank": 10
+    },
+    {
       "id": "WSL:4",
       "machineKey": "WSL",
       "machine": "WSL",
@@ -380,7 +413,7 @@
       "ram": "86GB（WSL 割当）",
       "gpu": "NVIDIA GeForce RTX 5090 32GB",
       "sourceUrl": null,
-      "rank": 10
+      "rank": 11
     },
     {
       "id": "Ubuntu(RTX5090):1",
@@ -413,7 +446,7 @@
       "ram": "128GB",
       "gpu": "NVIDIA GeForce RTX 5090",
       "sourceUrl": null,
-      "rank": 11
+      "rank": 12
     },
     {
       "id": "Ubuntu(RTX5090):0",
@@ -446,7 +479,7 @@
       "ram": "128GB",
       "gpu": "NVIDIA GeForce RTX 5090",
       "sourceUrl": null,
-      "rank": 12
+      "rank": 13
     },
     {
       "id": "Ubuntu(RTX5090):5",
@@ -479,7 +512,7 @@
       "ram": "128GB",
       "gpu": "NVIDIA GeForce RTX 5090",
       "sourceUrl": null,
-      "rank": 13
+      "rank": 14
     },
     {
       "id": "WSL:1",
@@ -512,7 +545,7 @@
       "ram": "86GB（WSL 割当）",
       "gpu": "NVIDIA GeForce RTX 5090 32GB",
       "sourceUrl": null,
-      "rank": 14
+      "rank": 15
     },
     {
       "id": "Ubuntu(R9700):0",
@@ -545,7 +578,7 @@
       "ram": "32GB",
       "gpu": "AMD Radeon AI PRO R9700 32GB（gfx1201 / RDNA4）",
       "sourceUrl": null,
-      "rank": 15
+      "rank": 16
     },
     {
       "id": "WSL:5",
@@ -578,7 +611,7 @@
       "ram": "86GB（WSL 割当）",
       "gpu": "NVIDIA GeForce RTX 5090 32GB",
       "sourceUrl": null,
-      "rank": 16
+      "rank": 17
     },
     {
       "id": "DGX Spark:1",
@@ -611,7 +644,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 17
+      "rank": 18
     },
     {
       "id": "DGX Spark:5",
@@ -644,7 +677,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 18
+      "rank": 19
     },
     {
       "id": "WSL:0",
@@ -677,7 +710,7 @@
       "ram": "86GB（WSL 割当）",
       "gpu": "NVIDIA GeForce RTX 5090 32GB",
       "sourceUrl": null,
-      "rank": 19
+      "rank": 20
     },
     {
       "id": "DGX Spark:3",
@@ -710,7 +743,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 20
+      "rank": 21
     },
     {
       "id": "Ubuntu(R9700):2",
@@ -743,7 +776,40 @@
       "ram": "32GB",
       "gpu": "AMD Radeon AI PRO R9700 32GB（gfx1201 / RDNA4）",
       "sourceUrl": null,
-      "rank": 21
+      "rank": 22
+    },
+    {
+      "id": "DGX Spark:6",
+      "machineKey": "DGX Spark",
+      "machine": "DGX Spark",
+      "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "modelId": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+      "weights": "公式 MXFP4 consolidated 4 shards + tekken.json（rev 8b1fcd46・sha256 検証済）",
+      "quantum": "E32 INT4-g32+MXFP8 / KV fp8_ds_mla",
+      "weightSize": 63.3,
+      "decode": 62.68,
+      "decodeText": "62.68 T/s",
+      "prefill": 2975.89,
+      "prefillText": "2975.89 T/s",
+      "ttft": 0.36,
+      "ttftText": "0.36 秒",
+      "context": 1048576,
+      "contextText": "1,048,576",
+      "memoryKind": "統合メモリ",
+      "memoryNote": "統合メモリ 128GB（CPU/GPU 共有）のため VRAM は未記載。各環境のメモリ使用量(GB) は稼働時のホスト実測使用量（総 121.6GB − MemAvailable）。生成モデルは排他運用（常時 1 環境のみ常駐）。数値は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 の実測（TTFT は短文プロンプトの初手応答）。",
+      "memory": 104.6,
+      "memoryText": "104.6 GB",
+      "engine": "vLLM",
+      "engineVersion": "16916ca8",
+      "speculative": "内蔵 MTP 3 tok（受入 2.32-2.42 レシピ実測）",
+      "measuredAt": "2026-12-19",
+      "note": "表記補足: モデル名の一般表記は Mistral 5 Nano 95B A7B（95.2B MoE・active 6.7B・ビジョン・ネイティブ 1M）。エンジンは tonyd2wild/Mistral5-NemoChonk-Nano-DGX-Spark レシピ（@340d87d6・Apache-2.0・重み非同梱）: 公式 Mistral vLLM フォークは GB10（sm_121）に tcgen05 が無く Blackwell CuTe-DSL W4A8 MoE kernel が動かない → Humming SM12x MXMMA Hopper 経路 + フォーク 16916ca8 パッチ（all_patches.diff）+ vllm-omni nightly イメージ（aarch64・digest sha256:83ed4af2…・torch 2.14.0+cu132・flashinfer 0.7.6.post1・humming-kernels 0.1.20）+ プリコンパイル wheel（CUDA コンパイル不要）。ドライバ 580.196.07: cu132 wheel の Marlin repack = CUDA 13.2 PTX で JIT 不可の問題はレシピ内蔵の VLLM_DISABLED_KERNELS 回避が有効（起動ログ エラー 0）。ctx 1,048,576（ネイティブ・YaRN 不要）・KV pool 5,436,146 tok = full 1M の 5.18 並列・重み常駐 55.63 GiB（ロード 62 s）・起動 3:28（初回 Triton JIT 含む）。variant E32 = GDP/FFN/shared/MTP/lm_head を MSE-clipped 非対称 INT4（g32・HummingLinearKernel）+ SparseMQA/latent を MXFP8 保持（HummingMxfp8LinearKernel）+ bit-exact Triton MoE 活性 + fused MTP CUDA graph。同日 A/B（qwen38hermes 8035・ベースライン再実測 decode 27.85 / prefill 837.9 = 記録値 27.19 / 828.91 と整合）: decode 62.68 = ×2.25・prefill 2,975.89 = ×3.55・prefill TTFT 3.63 s vs 12.91 s・短文 TTFT 0.36 vs 0.32 s。レシピ期待値（decode 71.5・prefill 3,208-3,341・GSM8K-300 98.0%・完全 1M needle PASS）に対し本機は decode 87% / prefill 93%（ハーネス差・同一ハードウェアクラス）。checks.py 17/17（tool 9 ケース + vision + reasoning effort low/high/max・none→400 期待動作）・ja20 19/20（j09 = 敬語判定基準レベル・infernix 同等）・needle 131K PASS（46.7 s）/ 523K PASS（300.5 s・実効 ~1,746 tok/s）。メモリ使用量(GB) = 121.6 − アイドル MemAvailable ~17（used ~105・DGX OS 7.6 のレシピ実測は空き 25 GiB・本機は Ubuntu 24.04 + デスクトップ構成差）。reasoning_effort は low/high/max のみ（none→400・無効化不可）・chat_template_kwargs 拒否・画像中心プロンプト未検証・prefill は長さ減速（512K で実効 ~1,746 tok/s）。ライセンス: Mistral 5 Ecosystem Open-Weight License（改変 MIT・MaaS/年商 $1B 超は別契約）。詳細 docs/plan-20261219-nemochonk-nano-95b.md。",
+      "os": "Ubuntu 24.04.5 LTS（aarch64 / ARM）",
+      "cpu": "ARM Cortex-X925 10コア + Cortex-A725 10コア（計20コア・最大3.9GHz）",
+      "ram": "128GB（CPU/GPU 共有）",
+      "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
+      "sourceUrl": null,
+      "rank": 23
     },
     {
       "id": "DGX Spark:0",
@@ -776,7 +842,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 22
+      "rank": 24
     },
     {
       "id": "DGX Spark:2",
@@ -809,7 +875,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 23
+      "rank": 25
     },
     {
       "id": "DGX Spark:4",
@@ -842,7 +908,7 @@
       "ram": "128GB（CPU/GPU 共有）",
       "gpu": "NVIDIA GB10（Blackwell・sm_121・CUDA 13.0・ドライバ 580.196.07）",
       "sourceUrl": null,
-      "rank": 24
+      "rank": 26
     },
     {
       "id": "Ubuntu(R9700):1",
@@ -875,7 +941,7 @@
       "ram": "32GB",
       "gpu": "AMD Radeon AI PRO R9700 32GB（gfx1201 / RDNA4）",
       "sourceUrl": null,
-      "rank": 25
+      "rank": 27
     },
     {
       "id": "WSL:2",
@@ -908,7 +974,7 @@
       "ram": "86GB（WSL 割当）",
       "gpu": "NVIDIA GeForce RTX 5090 32GB",
       "sourceUrl": null,
-      "rank": 26
+      "rank": 28
     },
     {
       "id": "Ubuntu(RTX5090):2",
@@ -941,7 +1007,7 @@
       "ram": "128GB",
       "gpu": "NVIDIA GeForce RTX 5090",
       "sourceUrl": null,
-      "rank": 27
+      "rank": 29
     }
   ]
 }
