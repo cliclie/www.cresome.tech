@@ -473,7 +473,7 @@ async function main() {
   const data = {
     generatedAt: localIsoDate(),
     note:
-      '自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 の 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
+      '自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 基準で、basalt 0.10.0 系はウォームアップ 1 件除外の 7 サンプル中央値、実機のそれ以外の行は 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
     machines: machineMeta.map(({ machine, env }) => {
       const { memoryKind, memoryNote } = machineMemoryMeta(machine, env);
       return {

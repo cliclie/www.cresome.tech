@@ -15,14 +15,13 @@ export default function LocalLlmBench() {
         単位 T/s はトークン毎秒（decode = 生成速度、prefill = 入力読み込み速度）です。
       </p>
       <p className="lead">
-        みどころは、今回の更新（2026-12-19）で、2 モデルを追加し、実機の basalt を 0.9.0 へ更新して
-        一覧を 29 環境に更新したことです。WSL 機の測定記録はそのまま残しています。
+        みどころは、今回の更新（2026-12-21）で、実機の basalt を 0.10.0 へ更新して再測定し、
+        正本の変更を反映して一覧を 28 環境に更新したことです。WSL 機の測定記録はそのまま残しています。
       </p>
       <p className="lead">
-        実機（Ubuntu(RTX5090) 機）では、Qwen4-35B-A3B の自建 pack が decode 1,186.4 T/s、
-        prefill 41,762.6 T/s で全件首位です。新規の Mistral-5-Nano-Basalt は decode 369.2 T/s、
-        DGX Spark 機に追加した NemoChonk-Nano-95B-A7B-Preview は vLLM フォーク（16916ca8）で
-        decode 62.68 T/s でした。実機の既存 basalt 5 行も 0.9.0 で再測定しています。
+        実機（Ubuntu(RTX5090) 機）では、Qwen4-35B-A3B の NVFP4 mlfix が decode 1,181.1 T/s、
+        prefill 41,656.9 T/s で全件首位です。新規の Muse-Glimmer-1.5-30B は decode 1,027.2 T/s、
+        Mistral-5-Nano-Basalt は decode 379.1 T/s でした。実機の basalt 掲載 5 行は 0.10.0 で再測定しています。
       </p>
 
       {bench && (
@@ -38,8 +37,9 @@ export default function LocalLlmBench() {
             <span className="article-meta-value">
         単一リクエスト・temperature 0 基準（各環境の実測集計値で、機種により測定日と測定式が異なります。
         DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン、
-        Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力の 7 ラウンド × 2
-        （ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件で、
+        Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力基準で、
+        basalt 0.10.0 系はウォームアップ 1 件除外の 7 サンプル中央値、実機のそれ以外の行は
+        7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件で、
         bench_strata.py r7・256 tok 出力・median（prefill は 3.5K prompt）です）
             </span>
           </div>
