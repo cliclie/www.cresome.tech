@@ -115,7 +115,7 @@ publish ブランチには以下のファイルのみ存在します:
 
 - メニューは「トップ」〜「会社概要」より間隔を広げ、直下に記事の最新更新日を表示します（`Sidebar.jsx` / `Drawer.jsx` 共通、`.nav-group--spaced` と `.nav-sub`）
 - 記事の追加は、本文を `src/pages/articles/` に置いて `src/data/articles/index.js` の `ARTICLES` に登録するだけ（メニュー側の変更不要）
-- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 4 台（公開名: DGX Spark / Ubuntu(R9700) / WSL / Ubuntu(RTX5090)）の環境設定リポジトリの `LLMBENCHMARK.json`（main ブランチ）から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 29 環境の一覧。6 列（順位・モデル名・decode (T/s)・prefill (T/s)・CTX・検証機）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元（TTFT・量子化・投機実行などのリポジトリ原値を含む）をポップアップします。decode / prefill は小数2桁固定表示、CTX は 1024 基準の K/M 表記。一覧はブラウザ幅に追従し、社内 IP・機種名・機種キー・リポジトリ名・ランチャー名・ポート番号は生成時に置換して公開バンドルに含めません
+- **記事1「ローカル環境でローカルLLMをローカルな条件でベンチマーク」**: 自社内 4 台（公開名: DGX Spark / Ubuntu(R9700) / WSL / Ubuntu(RTX5090)）の環境設定リポジトリの `LLMBENCHMARK.json`（main ブランチ）から `npm run bench:fetch`（`scripts/fetch-llm-bench.mjs`）が生成した 28 環境の一覧。6 列（順位・モデル名・decode (T/s)・prefill (T/s)・CTX・検証機）を全列ソートでき、ヘッダー行と先頭 2 列は固定、行クリックで詳細諸元（TTFT・量子化・投機実行などのリポジトリ原値を含む）をポップアップします。decode / prefill は小数2桁固定表示、CTX は 1024 基準の K/M 表記。一覧はブラウザ幅に追従し、社内 IP・機種名・機種キー・リポジトリ名・ランチャー名・ポート番号は生成時に置換して公開バンドルに含めません
 
 ## 背景エフェクト
 
@@ -399,4 +399,16 @@ three.js で読み込める GLB レイヤー群と最短経路を生成します
 - **公開（publish ブランチ）**: `main` へ `023bf6e` / `4d37c21` を push。`npm run deploy` で `publish` へ `b353ec5` を push（最終版: `assets/index-Dx2AtVjU.js` / `llm-bench-BbJlco58.js`、CSS は `index-BdiVh5nm.css` のまま）
   - https://www.cresome.tech/ が `./assets/index-Dx2AtVjU.js` を参照し、`index-Dx2AtVjU.js` / `index-BdiVh5nm.css` / `llm-bench-BbJlco58.js` が 200 を返すことを確認
   - puppeteer（本番・1440px）: `nav-sub` / `article-date` = 2026-12-19、表 29 行、掲載件数 29 環境（データ生成日 2026-12-19）、新規2モデル、先頭行 decode 1,186.40 / prefill 41,762.60、詳細ポップアップ basalt 0.9.0 を確認。ページ・ポップアップの固有名詞・確認済みポート番号スキャン = **0 件**、JS errors = 0
+
+### 2026-12-21: ローカルLLMベンチマークのデータ更新（29 → 28 環境）
+
+- **契機**: 各環境設定リポジトリの `LLMBENCHMARK.json` に実機の再測定と正本変更があったため、`npm run bench:fetch` を再実行
+- **変更**: `llm-bench.json` が 29 → 28 行（atom1 7 / atom2 3 / wb2026 9 / verdandi 9）。実機は 10→9 行で、正本から2行が外れ、新規1行 `meta-models/Muse-Glimmer-1.5-30B` を追加。WSL 機の測定記録は維持
+- **エンジン更新**: 実機の掲載 basalt 5 行を 0.10.0 で再測定。首位は Qwen4-35B-A3B NVFP4 mlfix の decode **1,181.1 T/s** / prefill **41,656.9 T/s**、2 位は Muse-Glimmer-1.5-30B の decode **1,027.2 T/s**
+- **測定条件**: 実機 basalt 0.10.0 系はウォームアップ 1 件除外の 7 サンプル中央値、それ以外の実機行は 7 ラウンド × 2 の 14 サンプル中央値へ、記事の測定条件欄と `data.note` テンプレートを更新
+- **記事本文**: lead を 2026-12-21 版へ更新、`index.js` の記事日を 2026-12-21 に更新
+- **検証**: `npm run bench:fetch` / `npm run build` 成功（JS 906.24 kB・gzip 247.15 kB / llm-bench チャンク 75.38 kB・gzip 25.49 kB / CSS 26.13 kB）。生成 JSON・dist の固有名詞・ポート番号スキャン = **0 件**。puppeteer（preview・1440px）で全 28 行の表セルと詳細ポップアップを JSON と突合 → **ALL PASS**
+- **公開（publish ブランチ）**: `main` へ `dfd10fd` を push。`npm run deploy` で `publish` へ `870dc24` を push（最終版: `assets/index-DUf8KeAb.js` / `llm-bench-DDMk0tTK.js`、CSS は `index-BdiVh5nm.css` のまま）
+  - https://www.cresome.tech/ が `./assets/index-DUf8KeAb.js` を参照し、新資産3点が 200、旧 `index-Dx2AtVjU.js` / `llm-bench-BbJlco58.js` が 404。配信 JS の固有名詞・ポート番号スキャン = **0 件**
+  - puppeteer（本番・1440px）: `nav-sub` / `article-date` = 2026-12-21、表 28 行、掲載件数 28 環境（データ生成日 2026-12-21）、先頭行 decode 1,181.10 / prefill 41,656.90、新規 Muse-Glimmer を確認。ページ・ポップアップの固有名詞・確認済みポート番号スキャン = **0 件**、JS errors = 0
 

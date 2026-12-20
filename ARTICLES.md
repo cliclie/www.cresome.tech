@@ -37,22 +37,23 @@ npm run bench:fetch
 
 各環境設定リポジトリの **`LLMBENCHMARK.json`（main ブランチ）** を正本にします。README の表・本文を Markdown 解析する方式は **2026-12-07 に削除済み**です。
 
-| 機種キー | 出典（**社内のみ。記事には書かない**） | 件数（2026-12-19 実測） |
+| 機種キー | 出典（**社内のみ。記事には書かない**） | 件数（2026-12-21 実測） |
 |---|---|---|
 | `atom1` | `http://192.168.0.101:3000/gitadmin/DGXSparkLLMEnv/raw/branch/main/LLMBENCHMARK.json` | 7 |
 | `atom2` | `http://192.168.0.101:3000/gitadmin/Atom2LLM/raw/branch/main/LLMBENCHMARK.json` | 3 |
 | `wb2026` | `http://192.168.0.101:3000/gitadmin/WSL-llm/raw/branch/main/LLMBENCHMARK.json` | 9 |
-| `verdandi` | `http://192.168.0.101:3000/gitadmin/verdandi-llm/raw/branch/main/LLMBENCHMARK.json` | 10 |
+| `verdandi` | `http://192.168.0.101:3000/gitadmin/verdandi-llm/raw/branch/main/LLMBENCHMARK.json` | 9 |
 
-- 4 台とも `環境`（1 行）+ `LLM別ベンチマーク結果`（配列）の構成で、**13 キーに欠落・追加は 0 件**（2026-11-25 の監査・2026-12-07 の移行実測・2026-12-18 の 4 台目追加時・2026-12-19 の再取得時）。
+- 4 台とも `環境`（1 行）+ `LLM別ベンチマーク結果`（配列）の構成で、**13 キーに欠落・追加は 0 件**（2026-11-25 の監査・2026-12-07 の移行実測・2026-12-18 の 4 台目追加時・2026-12-19 の再取得時・2026-12-21 の再取得時）。
 - **2026-12-18 に WSL 環境を実機へ移植した**: これまで `wb2026`（WSL2）で動かしていた LLM 環境を `verdandi`（実機・ネイティブ Ubuntu）へ移した。**記事側の WSL 機の測定記録は消さずに残す**方針で、`wb2026` をソースから外さず `verdandi` を 4 台目として足す（両者は別機種として並ぶ）。
 - **リポジトリ側は 2026-11-25 → 2026-12-07 の間にスリム化された**（atom1 35→4 / atom2 9→3 / wb2026 14→7）。2026-12-18 時点で atom1 4→6（Infernix 行と VL 行）/ wb2026 7→9（basalt 0.7.2 の再測と Qwen4 派生 2 行）。
 - **2026-12-19 の更新**: atom1 6→7（NemoChonk-Nano-95B-A7B-Preview を追加）/ verdandi 9→10（Mistral-5-Nano-Basalt を追加し、既存 basalt 5 行を 0.9.0 で再測定）。
+- **2026-12-21 の更新**: atom1 7 / atom2 3 / wb2026 9 / verdandi 9 = 28 行。実機の basalt を 0.10.0 で再測定し、正本から2行が外れ新規1行（Muse-Glimmer-1.5-30B）を追加。
 - 旧 GitHub `cliclie/Whitebear2026-WSL2` は 2026-11-07 で停止（archived）で、2026-11-08 以降は Gitea の `WSL-llm` が正本。
 - **README 解析ロジックは 2026-12-07 に削除**（`buildSummaryRows` / `buildAtom2Rows` / `buildWslRows` / `extractTable` / `extractMeasuredDates` / `headerDate` / `parseRate` / `parseSize` / `sumWeighted` / `MODEL_IDS` 等）。`parseEngine` は残して継続使用（推論エンジンの engine / engineVersion 分割）。
 - **ビルド時スナップショット方式**は不変: 公開サイトから社内 IP を実行時に叩かず、生成 JSON をコミットしてバンドルに焼き込みます。
 
-#### `環境`（機種ごと 1 行。値は 2026-12-19 実測）
+#### `環境`（機種ごと 1 行。値は 2026-12-21 実測）
 
 | キー | atom1 | atom2 | wb2026 | verdandi | 生成 JSON への反映 |
 |---|---|---|---|---|---|
@@ -71,8 +72,8 @@ npm run bench:fetch
 
 | JSON キー | `llm-bench.json` 側 | 変換・注意点 |
 |---|---|---|
-| `モデル名` | `model` | そのまま。29 件すべて値あり（2026-12-19） |
-| `HuggingFace` | `modelId` | `https://huggingface.co/` を接頭除去して `提供者/モデル名` にする（表示は `BenchTable.jsx` が再接続）。**2026-12-18**: 自建 pack 行は値が文字列「なし」で入るため、`提供者/モデル名` 形に収まらないものは `null` へ落す（一覧の HF リンクが `https://huggingface.co/なし` になるのを防止。現行 null 2 件 = Qwen4-35B-A3B-ja-clean の 2 行）。`modelId` が null の行はモデル名列でモデル名へフォールバック |
+| `モデル名` | `model` | そのまま。28 件すべて値あり（2026-12-21） |
+| `HuggingFace` | `modelId` | `https://huggingface.co/` を接頭除去して `提供者/モデル名` にする（表示は `BenchTable.jsx` が再接続）。**2026-12-18**: 自建 pack 行は値が文字列「なし」で入るため、`提供者/モデル名` 形に収まらないものは `null` へ落す（一覧の HF リンクが `https://huggingface.co/なし` になるのを防止。現行 null 1 件 = WSL 機の Qwen4-35B-A3B-ja-clean 1 行）。`modelId` が null の行はモデル名列でモデル名へフォールバック |
 | `重み名` | `weights` | そのまま |
 | `量子化` | `quantum` | **実装済み**: 詳細ポップアップの行として追加（2026-12-07。一覧列は増やさない） |
 | `重みサイズ(GB)` | `weightSize` | そのまま。null は 1 件（atom1 の Hibana 行。理由を備考に記載） |
@@ -80,7 +81,7 @@ npm run bench:fetch
 | `投機実行` | `speculative` | **実値が入る**（詳細ポップアップの「投機デコード」）。null は「—」表示 |
 | `prefill(tok/s)` | `prefill` | 数値を直接。`prefillText` は `"<値> T/s"`（null → 「—」） |
 | `decode(tok/s)` | `decode` | 数値を直接。`decodeText` も同じ。この降順で `rank` を採番（null は末尾） |
-| `TTFT(s)` | `ttft` | **実装済み**: 詳細ポップアップの行として追加（2026-12-07。一覧列は増やさない）。29 件中 24 件に値（null 5 件: Ubuntu(R9700) の hipfire / clef / VL、WSL 機と実機の clef）。`ttftText` は `"<値> 秒"` |
+| `TTFT(s)` | `ttft` | **実装済み**: 詳細ポップアップの行として追加（2026-12-07。一覧列は増やさない）。28 件中 23 件に値（null 5 件: Ubuntu(R9700) の hipfire / clef / VL、WSL 機と実機の clef）。`ttftText` は `"<値> 秒"` |
 | `メモリ使用量(GB)` | `memory` | そのまま。定義は `環境` の注記に依存（atom1 は「総量 − MemAvailable」＝使用量。**README 時代の「アイドル時 MemAvailable（空き）」から反転している**）。2026-12-07 以降、凡例はリポジトリの注記文をそのまま使う |
 | `計測日` | `measuredAt` | `yyyy/mm/dd` → `yyyy-mm-dd` に正規化（一覧の表示・ソートは ISO）。null → `''`（空欄） |
 | `備考` | `note` | **実装済み**: `ctx <数値>` を `context` に抽出、`port <番号>` と `<番号>/tcp` / `<番号>/udp` は生成時に除去・置換（「A / port N / B」「・port N」「. port N」の 3 パターンに加え、2026-12-19 にポート/プロトコル表記を追加）。`**` 等の Markdown 装飾の残骸は `stripMd` で除去 |
@@ -90,7 +91,7 @@ npm run bench:fetch
 - `node scripts/fetch-llm-bench.mjs`（`npm run bench:fetch`）。オプション `--out <path>`（既定は `src/data/articles/llm-bench.json`）
 - 4 台とも Gitea の匿名 HTTP（`/raw/branch/main/LLMBENCHMARK.json`）
 - 失敗時（**既存 JSON を保持して非ゼロ終了**）: JSON がパースできない／`環境`・`LLM別ベンチマーク結果` が無い／`環境` に OS・CPU・GPU・RAM(GB) が無い／13 キーに欠落がある／配列が 0 件
-- 生成直後の台数チェック: **atom1 7 / atom2 3 / wb2026 9 / verdandi 10 = 29 件**（2026-12-19 の期待値。2026-11-25 時点の 35/9/14=58 件からリポジトリ側がスリム化され、2026-12-07 に 14 件、2026-12-18 の実機追加で 27 件、2026-12-19 の2モデル追加で 29 件。リポジトリ側で増減したら期待値も更新する）
+- 生成直後の台数チェック: **atom1 7 / atom2 3 / wb2026 9 / verdandi 9 = 28 件**（2026-12-21 の期待値。2026-11-25 時点の 35/9/14=58 件からリポジトリ側がスリム化され、2026-12-07 に 14 件、2026-12-18 の実機追加で 27 件、2026-12-19 の2モデル追加で 29 件、2026-12-21 の実機再測・正本変更で 28 件。リポジトリ側で増減したら期待値も更新する）
 - `main()` は直接実行時のみ走り、パース関数は export しているので単体で検証できます
 - 記事の遅延読み込み: JSON は `src/data/articles/useBench.js` の動的 `import()` で取得します（別チャンク ≈87 kB / gzip 28.6 kB。静的 import だと three.js 由来のメインバンドルに載る）。**2026-12-07 に読み込み競合を修正**: 旧実装は effect ごとの `listeners` 集合 + import 解決時の `finally` 削除使っていたため、StrictMode の効果二重実行と複数コンポーネント（記事本文と一覧）の購読が絡んで `setData` が取りこぼされ、dev 環境で「ベンチマークデータを読み込んでいます…」のまま固まる事象が間欠的に発生していた。モジュールレベルの単一 pending promise + 購読ごとの alive フラグに置き換えた（本番ビルドは StrictMode の二重実行が無いため従来も顕在化しない）
 
@@ -165,7 +166,7 @@ Select-String -Path dist\assets\*.js -Pattern '192\.168|gitadmin|whitebear|AI TO
 
 ## 記事本文の更新手順
 
-1. `npm run bench:fetch` を実行し、台数を確認する（2026-12-19 の期待値: atom1 7 / atom2 3 / wb2026 9 / verdandi 10 = **29 件**）
+1. `npm run bench:fetch` を実行し、台数を確認する（2026-12-21 の期待値: atom1 7 / atom2 3 / wb2026 9 / verdandi 9 = **28 件**）
 2. `src/data/articles/llm-bench.json` を確認する
    - `machines[].short` / `label` が公開向け呼称になっているか（旧社内機種名・機種キーが出ていないか。「機種の呼称」節参照）
    - `machines[].memoryKind`（`VRAM(GB)` の有無で判定）/ `memoryNote`（リポジトリの注記優先・wb2026 と verdandi は www 側フォールバック）が `環境` JSON の定義と合っているか（**atom1 は使用量**）
@@ -175,28 +176,27 @@ Select-String -Path dist\assets\*.js -Pattern '192\.168|gitadmin|whitebear|AI TO
 4. `src/data/articles/index.js` の `date` を更新日にする（サイドメニュー「記事」直下と一覧ペインの日付はこれに追随）
 5. `npm run build` → 公開前チェックリスト（`dist` の grep が 0 件）→ 公開
 
-### 記事に引用できる数値（2026-12-19 の JSON から抽出）
+### 記事に引用できる数値（2026-12-21 の JSON から抽出）
 
-- 掲載 **29 件**（DGX Spark 7 / Ubuntu(R9700) 3 / WSL 機 9 / Ubuntu(RTX5090) 10）。モデル ID は 18 種（自建 pack `cresome/Qwen4-35B-A3B-ja-clean` は HuggingFace 欄が「なし」＝`modelId` null 2 件）、推論エンジンは 10 系統（TabbyAPI + ExLlamaV3 / ExLlamaV3 / Infernix / Hibana / llama.cpp / hipfire / vLLM-Radiance / vLLM / Strata / basalt）
-- **decode 上位**: 1,186.4 T/s（自建 ja-clean / basalt 0.9.0・実機）→ 1,125.2（Tegiwa-JA uncensored 派生 / basalt 0.9.0・実機・計測 12-19）→ 1,113.2（Qwen4-35B-A3B mlfix / basalt 0.9.0・実機）→ 808.1（自建 ja-clean / basalt 0.7.2・WSL 機）→ 792.6（Qwen4-35B-A3B / basalt 0.7.2・WSL 機）
-- **prefill 首位**: 41,762.6 T/s（自建 ja-clean / basalt 0.9.0・実機）。2 位 41,734、3 位 41,721.3（いずれも実機の Qwen4 系）。WSL 機の最高は 28,288.2
-- **TTFT**: 29 件中 24 件に実測値（null 5 件: Ubuntu(R9700) の hipfire / clef / VL、WSL 機と実機の clef）、最短 0.09 秒
-- 計測日範囲: 2026-10-13 〜 2026-12-19
+- 掲載 **28 件**（DGX Spark 7 / Ubuntu(R9700) 3 / WSL 機 9 / Ubuntu(RTX5090) 9）。モデル ID は 18 種（自建 pack `cresome/Qwen4-35B-A3B-ja-clean` は HuggingFace 欄が「なし」＝`modelId` null 1 件）、推論エンジンは 10 系統（TabbyAPI + ExLlamaV3 / ExLlamaV3 / Infernix / Hibana / llama.cpp / hipfire / vLLM-Radiance / vLLM / Strata / basalt）
+- **decode 上位**: 1,181.1 T/s（Qwen4-35B-A3B NVFP4 mlfix / basalt 0.10.0・実機・計測 12-20）→ 1,027.2（Muse-Glimmer-1.5-30B / basalt 0.10.0・実機・計測 12-20）→ 808.1（自建 ja-clean / basalt 0.7.2・WSL 機）→ 792.6（Qwen4-35B-A3B / basalt 0.7.2・WSL 機）→ 743.0（Qwen4-35B-A3B NVFP4 mlfix / basalt 0.7.2・WSL 機）
+- **prefill 首位**: 41,656.9 T/s（Qwen4-35B-A3B NVFP4 mlfix / basalt 0.10.0・実機）。2 位 28,288.2、3 位 26,803（いずれも WSL 機の Qwen4 系）
+- **TTFT**: 28 件中 23 件に実測値（null 5 件: Ubuntu(R9700) の hipfire / VL / clef、WSL 機と実機の clef）、最短 0.09 秒
+- 計測日範囲: 2026-10-13 〜 2026-12-20
 
-### みどころ段落の文案（2026-12-19 採用版）
+### みどころ段落の文案（2026-12-21 採用版）
 
-lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値（2026-12-19 生成）だけを引用している。
+lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値（2026-12-21 生成）だけを引用している。
 
 ```jsx
 <p className="lead">
-  みどころは、今回の更新（2026-12-19）で、2 モデルを追加し、実機の basalt を 0.9.0 へ更新して
-  一覧を 29 環境に更新したことです。WSL 機の測定記録はそのまま残しています。
+  みどころは、今回の更新（2026-12-21）で、実機の basalt を 0.10.0 へ更新して再測定し、
+  正本の変更を反映して一覧を 28 環境に更新したことです。WSL 機の測定記録はそのまま残しています。
 </p>
 <p className="lead">
-  実機（Ubuntu(RTX5090) 機）では、Qwen4-35B-A3B の自建 pack が decode 1,186.4 T/s、
-  prefill 41,762.6 T/s で全件首位です。新規の Mistral-5-Nano-Basalt は decode 369.2 T/s、
-  DGX Spark 機に追加した NemoChonk-Nano-95B-A7B-Preview は vLLM フォーク（16916ca8）で
-  decode 62.68 T/s でした。実機の既存 basalt 5 行も 0.9.0 で再測定しています。
+  実機（Ubuntu(RTX5090) 機）では、Qwen4-35B-A3B の NVFP4 mlfix が decode 1,181.1 T/s、
+  prefill 41,656.9 T/s で全件首位です。新規の Muse-Glimmer-1.5-30B は decode 1,027.2 T/s、
+  Mistral-5-Nano-Basalt は decode 379.1 T/s でした。実機の basalt 掲載 5 行は 0.10.0 で再測定しています。
 </p>
 ```
 
@@ -213,7 +213,7 @@ lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値�
 
 **2026-12-07 に 15 列 → 6 列へ削減**（削った列: 重み名 / 使用メモリ (GB) / 機種名→「検証機」へ改名 / OS / CPU / 搭載RAM / 推論エンジン / エンジン版 / 計測日 / 備考。削った列のデータは詳細ポップアップに全部残ります）。
 
-- **モデル名列**: HuggingFace ID（`提供者/モデル名`）を **1 行**で表示（リンク付き。旧: モデル名と ID の2行表示）。`modelId` の無い行（現状 24/50）はモデル名へフォールバックし、両方無い行（2 件: `wb2026:strataK4` / `strataN4`）は「—」。ソートも同じ表示値（HF ID → モデル名）で行う
+- **モデル名列**: HuggingFace ID（`提供者/モデル名`）を **1 行**で表示（リンク付き。旧: モデル名と ID の2行表示）。`modelId` の無い行（現状 27/28）はモデル名へフォールバックし、両方無い行は 0 件です。ソートも同じ表示値（HF ID → モデル名）で行う
 - **数値書式**: decode / prefill は**小数2桁固定表示**（第2位四捨五入・桁区切り・右寄せ（`.bench-num`）。例: `71.2` → `71.20` / `744.965` → `744.97`）。CTX 列はラベル `CTX`・**1024 基準の K/M 表記**（262,144 → `256K` / 1,048,576 → `1M` / 1,000,000 → `976.6K`）。ソートは生数値（`context`）で行う
 - **順位**は **decode 降順**で採番（`null` は末尾）— 不変。既定ソートは順位昇順（= decode 降順）
 - **JSON 統一で実装済み（2026-12-07）**: `量子化` / `投機実行` / `TTFT` は詳細ポップアップ（`BenchDetailModal.jsx`）の行（一覧の列は増やさない）。`重みサイズ (GB)` もポップアップのみ。列を増やす場合は `min-width: 720px` の下限と `.bench-hint` の「6 列」文言を同時に直すこと
@@ -229,7 +229,7 @@ lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値�
 - **順位**は decode の降順で採番（`null` は末尾）— これは不変
 - **表示書式（2026-12-07〜）**: 一覧の decode / prefill 列は**小数2桁固定表示**（第2位四捨五入・桁区切り・右寄せ。例: `71.2` → `71.20` / `744.965` → `744.97`。同日のユーザー要望で末尾0も固定）、CTX 列は 1024 基準の K/M 換算（`262,144` → `256K`。数値は `備考` の `ctx <数値>` から抽出）。詳細ポップアップの `decodeText` / `prefillText` / `contextText` はリポジトリの数値をそのまま使う（`744.965 T/s` 等の原値）
 - README 時代に発生した誤読（`32.65 T/s（EXL3 4.05bpw 47.33 T/s 比 −31%）` から 47.33 を拾う／`14.2 + 1.4GB` の合算／MiB・GiB 併記／`同上` 継承／`（空き …）` の除去）は、JSON 側が数値と単位を確定させているので構造的に再発しない
-- `null` のセルは「—」を出します（推測で埋めない。現行 14 件では `重みサイズ(GB)` 1 件（atom1 の Hibana 行）/ `TTFT(s)` 3 件 / `decode`・`prefill` 3 件（判定専用・生成ベンチ未実施）が `null`）
+- `null` のセルは「—」を出します（推測で埋めない。現行 28 件では `重みサイズ(GB)` 1 件（DGX Spark の Hibana 行）/ `TTFT(s)` 5 件 / `decode`・`prefill` 各 3 件（判定専用・生成ベンチ未実施）が `null`）
 - **atom1 のメモリ値は使用量です**（「総量 121.6GB − MemAvailable」。README 時代は MemAvailable の空き量で**定義が反転していた**）。一覧の使用メモリ列と `.bench-mem-kind` は 2026-12-07 に削除済み。記事下部の凡例は移行以降リポジトリの `メモリ使用量の注記` 文をそのまま使っており、詳細ポップアップの「使用メモリ」行（`memoryText`）も同じ定義。書き換え時に古い「空き量」基準の文を混入させないこと
 
 ### 計測日と備考の運用
@@ -242,15 +242,15 @@ lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値�
 
 ## 既知の制限
 
-- **HuggingFace ID は JSON の `HuggingFace` を採用します**（`MODEL_IDS` 手動マップは 2026-12-07 の移行とともに削除済み）。モデル名列は HF ID を1行で出し、**`modelId` の無い行はモデル名へフォールバック**します（現行 29 件で null は 2 件のみ = 自建 pack の `cresome/Qwen4-35B-A3B-ja-clean` 2 行。2026-12-18 に「なし」文字列を null 化。推測で埋めない運用は不変）
+- **HuggingFace ID は JSON の `HuggingFace` を採用します**（`MODEL_IDS` 手動マップは 2026-12-07 の移行とともに削除済み）。モデル名列は HF ID を1行で出し、**`modelId` の無い行はモデル名へフォールバック**します（現行 28 件で null は 1 件のみ = WSL 機の自建 pack の `cresome/Qwen4-35B-A3B-ja-clean` 1 行。2026-12-18 に「なし」文字列を null 化。推測で埋めない運用は不変）
 - **`環境` に機種名がありません。** 公開向け呼称は www 側で持ちます（`MACHINES[].machineShort` / `label` → 「機種の呼称」節。2026-12-18 時点で `DGX Spark` / `Ubuntu(R9700)` / `WSL` / `Ubuntu(RTX5090)`）。
 - **atom1 の「使用メモリ」は使用量です**（総量 121.6GB − MemAvailable。README 時代の「空き量」とは定義が反転していた）。一覧の使用メモリ列は削除済みで、記事下部の凡例は移行以降リポジトリの `メモリ使用量の注記` 文をそのまま使用。`data.note` を書く時も空き量基準の文を混入させないこと。
 - `RAM(GB)` は wb2026 が **96（ホスト搭載量）**で、掲載済みの「WSL 割当 86GB」と食い違っています。一覧の搭載RAM列は削除済みのため、ポップアップの「搭載RAM」行と `machines[].ram` は www 側表記（`86GB（WSL 割当）`）を継続中。**未解決**。
 - `メモリ使用量の注記` を持たない機種（wb2026 / verdandi）のメモリ凡例は www 側で管理します（現行の文: wb2026 =「実測 VRAM（32GB 中）」／verdandi =「実測 VRAM（32GB 中・bench 中の nvidia-smi / metrics 実測）」）。
-- `計測日` の `null` は現行 0 件（29 件すべて値あり。旧 atom1 の未計測行はスリム化で消滅）。計測日列は一覧から削除済み（2026-12-07）で、詳細ポップアップに表示されます。
+- `計測日` の `null` は現行 0 件（28 件すべて値あり。旧 atom1 の未計測行はスリム化で消滅）。計測日列は一覧から削除済み（2026-12-07）で、詳細ポップアップに表示されます。
 - 数値は各環境の実測集計値です。環境状態が違う値の絶対比較はできないため、一覧・記事本文に注記を置いています。
 - 生成 JSON は `scrubLocalAddr()` で `192.168.*` を「LAN 限定」に置換し、**2026-12-18 追加の `scrubInternalNames()` で社内機種名（`verdandi` 等）・機種キー・リポジトリ名・ランチャー名を文言へ置換します**（適用は自由記述欄と `memoryNote` のみ）。`LLMBENCHMARK.json` は 2026-11-25 時点で固有情報 0 件（`bench-json-audit.mjs` で監査）ですが、**機種名・機種キー・リポジトリ名はリポジトリ原文に入る**ため生成側で消します（`verdandi-setup/…` のようなスクリプトパスが備考に実在）。
-- 実機（verdandi）と WSL 機は**測定式が違う**ため数値の直接比較はできません（実機は ~3,567 tok 入力 / 256 tok 出力・7 ラウンド × 2 の中央値、WSL 機は sys により decode 500 / prefill 約 10,800 基準の行と 3.5K prompt 基準の行が混在）。一覧・`data.note` に注記を置いています。実機行の備考は移植前後の対測値を文中に持つ（記事 lead で引用してよいのは JSON の数値欄だけ）。
+- 実機（verdandi）と WSL 機は**測定式が違う**ため数値の直接比較はできません（実機は約 3,567 tok 入力 / 256 tok 出力・temperature 0 基準で、basalt 0.10.0 系は 7 サンプル中央値、それ以外は 7 ラウンド × 2 の 14 サンプル中央値、WSL 機は sys により decode 500 / prefill 約 10,800 基準の行と 3.5K prompt 基準の行が混在）。一覧・`data.note` に注記を置いています。実機行の備考は移植前後の対測値を文中に持つ（記事 lead で引用してよいのは JSON の数値欄だけ）。
 - README 解析時代の「表ヘッダー名の変更で抽出失敗」「wb2026 の本文抽出が静かに壊れる」問題は消えます。**置き換わる失敗モードは JSON のキー名変更**で、これは非ゼロ終了で検知します。
 
 ## 検証履歴
@@ -422,4 +422,16 @@ lead は下記（`LocalLlmBench.jsx`）。数値はすべて JSON の実測値�
   - https://www.cresome.tech/ が `./assets/index-Dx2AtVjU.js` を参照し、`index-Dx2AtVjU.js` / `index-BdiVh5nm.css` / `llm-bench-BbJlco58.js` が 200 を返すことを確認
   - puppeteer（本番・1440px）: `nav-sub` / `article-date` = 2026-12-19、表 29 行、掲載件数 29 環境（データ生成日 2026-12-19）、新規2モデル、先頭行 decode 1,186.40 / prefill 41,762.60、詳細ポップアップ basalt 0.9.0 を確認。ページ・ポップアップの固有名詞・確認済みポート番号スキャン = **0 件**、JS errors = 0
 
+
+### 2026-12-21 実機 basalt 0.10.0 再測定・正本変更（29 → 28 行）
+
+- **契機**: 各環境設定リポジトリの `LLMBENCHMARK.json` に実機の再測定と正本変更があったため、`npm run bench:fetch` を再実行
+- **行数・変更**: atom1 7 / atom2 3 / wb2026 9 / verdandi 9 = **28 行**（`generatedAt` 2026-12-21）。実機は 10→9 行で、正本から2行が外れ、新規1行 `meta-models/Muse-Glimmer-1.5-30B` を追加。WSL 機の測定記録は維持
+- **エンジン更新**: 実機の掲載 basalt 5 行を 0.10.0 で再測定。首位は Qwen4-35B-A3B NVFP4 mlfix の decode **1,181.1 T/s** / prefill **41,656.9 T/s**、2 位は Muse-Glimmer-1.5-30B の decode **1,027.2 T/s**
+- **測定条件**: 実機 basalt 0.10.0 系はウォームアップ 1 件除外の 7 サンプル中央値、それ以外の実機行は 7 ラウンド × 2 の 14 サンプル中央値へ、記事の測定条件欄と `data.note` テンプレートを更新
+- **記事本文**: `LocalLlmBench.jsx` の lead を 2026-12-21 版へ刷新、`index.js` の `date` を 2026-12-21 に更新
+- **検証**: `npm run bench:fetch` / `npm run build` 成功（JS 906.24 kB・gzip 247.15 kB / llm-bench チャンク 75.38 kB・gzip 25.49 kB / CSS 26.13 kB）。生成 JSON・dist の固有名詞・ポート番号スキャン = **0 件**。puppeteer（preview・1440px）で全 28 行の表セルと詳細ポップアップを JSON と突合 → **ALL PASS**
+- **公開**: `main` へ `dfd10fd` を push。`npm run deploy` で `publish` へ `870dc24` を push（最終版: `assets/index-DUf8KeAb.js` / `llm-bench-DDMk0tTK.js`、CSS は `index-BdiVh5nm.css` のまま）
+  - https://www.cresome.tech/ が `./assets/index-DUf8KeAb.js` を参照し、新資産3点が 200、旧 `index-Dx2AtVjU.js` / `llm-bench-BbJlco58.js` が 404。配信 JS の固有名詞・ポート番号スキャン = **0 件**
+  - puppeteer（本番・1440px）: `nav-sub` / `article-date` = 2026-12-21、表 28 行、掲載件数 28 環境（データ生成日 2026-12-21）、先頭行 decode 1,181.10 / prefill 41,656.90、新規 Muse-Glimmer を確認。ページ・ポップアップの固有名詞・確認済みポート番号スキャン = **0 件**、JS errors = 0
 
