@@ -407,6 +407,11 @@ const INTERNAL_NAME_MAP = [
   ['strataI2', '対照環境'],
   ['strataK4', '対照環境'],
   ['strataN4', '対照環境'],
+  // 2026-12-27: NemoChonk の Hibana / vLLM ランチャー名
+  ['Hibana mistral5hibana', 'Hibana 版'],
+  ['mistral5hibana', 'Hibana ターゲット'],
+  ['custom vLLM mistral5nano', 'custom vLLM 版'],
+  ['mistral5nano', 'vLLM 版'],
 ];
 
 function scrubInternalNames(value) {
@@ -473,7 +478,7 @@ async function main() {
   const data = {
     generatedAt: localIsoDate(),
     note:
-      '自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 基準で、basalt 0.10.0 系はウォームアップ 1 件除外の 7 サンプル中央値、実機のそれ以外の行は 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
+      '自社内のローカルLLM環境 4台で実測した推論性能の一覧。数値は各環境設定リポジトリの LLMBENCHMARK.json（main ブランチ）の値で、測定式は機種により異なります。DGX Spark 機と Ubuntu(R9700) 機は decode 500 トークン / prefill 約 10,800 トークン・temperature 0 基準、Ubuntu(RTX5090) 機は約 3,567 トークン入力 / 256 トークン出力・temperature 0 基準で、basalt 0.11.0 系は 7 ラウンド × 2（各版 14 サンプル・ウォームアップ除外）、Strata 0.2.44 系は ABBA 2 ペア × 3 ラウンド（各側 6 サンプル・calibration 除外）の中央値、Mistral-5-Nano-Basalt の 0.11.0 行は loopback 比較（固定 2,500 語・256 トークン出力・ABBA 2 起動 × 7 ラウンド）、実機のそれ以外の行は 7 ラウンド × 2（ウォームアップを除く 14 サンプルの中央値）、WSL 機の Strata 系は別条件（bench_strata.py r7・256 tok 出力、prefill は 3.5K prompt）です。環境状態が異なる値は比較できないため、絶対値の比較は同一セッションの対測値に限る。判定専用（decision）モデルの Clef-Flash は生成しないため decode / prefill がありません。',
     machines: machineMeta.map(({ machine, env }) => {
       const { memoryKind, memoryNote } = machineMemoryMeta(machine, env);
       return {
